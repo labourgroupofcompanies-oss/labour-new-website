@@ -1,0 +1,12 @@
+/* 
+  Labour Edu App Design System Aggregator
+  Modular vanilla CSS architecture.
+*/
+
+@import './variables.css';
+@import './typography.css';
+@import './layout.css';
+@import './animations.css';
+@import './components.css';
+@import './utilities.css';
+@import './responsive.css';

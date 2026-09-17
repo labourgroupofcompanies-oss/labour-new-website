@@ -1,0 +1,59 @@
+:root {
+  /* Brand Color Palette - Refined Minimalist */
+  --primary-blue: #09090b; /* Sophisticated stark black/navy as main brand color */
+  --primary-blue-hover: #27272a;
+  --primary-blue-light: rgba(9, 9, 11, 0.03);
+  --primary-blue-border: rgba(9, 9, 11, 0.08);
+  
+  --accent-color: #2563eb; /* Cobalt blue reserved for precise highlights */
+  --accent-color-hover: #1d4ed8;
+  --accent-light: rgba(37, 99, 235, 0.04);
+  
+  --dark-navy: #09090b;
+  --dark-navy-hover: #18181b;
+  --navy-slate: #27272a;
+  --navy-light: #52525b;
+  
+  --white: #FFFFFF;
+  --bg-light: #FAFAFA;
+  --bg-slate: #09090b;
+  
+  --border-light: #E4E4E7;
+  --border-dark: #27272a;
+  
+  --text-primary: #18181b;
+  --text-muted: #71717a;
+  --text-light: #A1A1AA;
+  
+  --gold-accent: #f59e0b;
+  --gold-accent-hover: #d97706;
+  --gold-light: rgba(245, 158, 11, 0.04);
+  
+  --success: #10B981;
+  --success-light: rgba(16, 185, 129, 0.03);
+  --error: #EF4444;
+  --error-light: rgba(239, 68, 68, 0.03);
+  --warning: #F59E0B;
+
+  /* Extremely Soft Luxury Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 30px 0 rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 10px 40px 0 rgba(0, 0, 0, 0.03);
+  --shadow-xl: 0 24px 60px 0 rgba(0, 0, 0, 0.04);
+
+  /* Modern Large Radii - Sleek, less round */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Container Metrics */
+  --max-width: 1100px;
+  --header-height: 72px;
+}

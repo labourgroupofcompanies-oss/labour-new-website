@@ -1,0 +1,10 @@
+# Allow all search engine crawlers (Googlebot, Bingbot, etc.)
+User-agent: *
+Allow: /
+
+# Disallow indexing search scratch endpoints if any
+Disallow: /admin
+Disallow: /private/
+
+# Sitemap location for Google Search Console
+Sitemap: https://labouredu.app/sitemap.xml
