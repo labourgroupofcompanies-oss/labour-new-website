@@ -462,6 +462,14 @@ const EARLY_GRADE_BANK = {
       visual: 'triangle',
     },
     {
+      q: 'If you have 6 stars and you share them equally among 3 friends, how many stars does each friend get?',
+      options: ['1', '2', '3', '4'],
+      answer: 1,
+      hint: 'Give one star to each of the 3 friends at a time until all 6 stars are shared.',
+      explanation: '6 stars shared equally among 3 friends gives 2 stars to each friend (6 ÷ 3 = 2).',
+      visual: 'share:star:6:3:child',
+    },
+    {
       q: 'Look at the groups of stars. What is 3 × 2?',
       options: ['4', '5', '6', '8'],
       answer: 2,
@@ -656,6 +664,17 @@ EARLY_GRADE_BANK.bece = [
   EARLY_GRADE_BANK.ict[4],
 ];
 
+function isValidVisualSpec(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  return (
+    s.startsWith('share:') ||
+    s.startsWith('story:') ||
+    s.startsWith('count:') ||
+    VISUAL_KEYS.includes(s.toLowerCase())
+  );
+}
+
 function ensureMajorityVisuals(questions, earlyGrade) {
   if (!earlyGrade || !Array.isArray(questions) || questions.length === 0) return questions;
   const maxVisualCount = Math.max(1, questions.length - 1); // Keep at least 1 text-only ("majority, not all")
@@ -663,26 +682,19 @@ function ensureMajorityVisuals(questions, earlyGrade) {
 
   return questions.map((item) => {
     const rawVisual = String(item.visual || '').trim();
-    const validVisual =
-      rawVisual &&
-      (rawVisual.startsWith('count:') || VISUAL_KEYS.includes(rawVisual.toLowerCase()))
-        ? rawVisual
-        : '';
+    const inferredRich = inferVisualFromText(`${item.q || ''}`);
 
-    if (validVisual) {
-      if (visualCount < maxVisualCount) {
-        visualCount += 1;
-        return { ...item, visual: validVisual };
-      }
-      return { ...item, visual: '' };
-    }
+    // If the question itself describes a sharing or multi-entity story, prefer the richer story/share scene over a single generic icon
+    const preferredVisual =
+      inferredRich && (inferredRich.startsWith('share:') || inferredRich.startsWith('story:'))
+        ? inferredRich
+        : isValidVisualSpec(rawVisual)
+          ? rawVisual
+          : inferredRich;
 
-    if (visualCount < maxVisualCount) {
-      const inferred = inferVisualFromText(`${item.q || ''} ${(item.options || [])[item.answer] || ''}`);
-      if (inferred) {
-        visualCount += 1;
-        return { ...item, visual: inferred };
-      }
+    if (preferredVisual && visualCount < maxVisualCount) {
+      visualCount += 1;
+      return { ...item, visual: preferredVisual };
     }
 
     return { ...item, visual: '' };
@@ -870,7 +882,7 @@ Return ONLY a JSON object:
           let visual = '';
           if (early && visualCount < maxVisuals) {
             const rawVis = String(item.visual || '').trim();
-            if (rawVis.startsWith('count:') || VISUAL_KEYS.includes(rawVis.toLowerCase())) {
+            if (isValidVisualSpec(rawVis)) {
               visual = rawVis;
               visualCount += 1;
             } else {
@@ -947,7 +959,12 @@ export async function generateAiTopicQuiz(topicInput, level = 'JHS', subject = '
       const avoidClause =
         recentQs.length > 0 ? `\nDo NOT repeat these recent questions: ${recentQs.join(' | ')}` : '';
       const visualClause = early
-        ? `\nBecause this is for young learners (${level}), for ${Math.max(1, questionCount - 1)} out of ${questionCount} questions (majority, NOT all), design the question so it directly correlates with one of these visual illustrations [${VISUAL_KEYS.join(', ')}] OR a counting math scene "count:<item>:<a>:<op>:<b>" (where <item> is apple, mango, star, ball, pencil, fish, or flower; a,b <= 10 for +; a <= 12 for -; a <= 5 and b <= 6 for ×) and set "visual" to that exact key. For 1 question, set "visual":"" so not every question has an image.`
+        ? `\nBecause this is for young learners (${level}), for ${Math.max(1, questionCount - 1)} out of ${questionCount} questions (majority, NOT all), make the "visual" field directly depict the exact scene described in the question:
+- For sharing/division word problems (e.g. "If you have 6 stars and share them equally among 3 friends"), use "share:<item>:<total>:<recipients>:<child|basket>" (example: "share:star:6:3:child" shows 6 stars shared among 3 human friends).
+- For two-group story problems (e.g. "There are 4 cats and 3 dogs"), use "story:<item1>:<n1>|<item2>:<n2>" (example: "story:cat:4|dog:3").
+- For addition, subtraction, or equal groups, use "count:<item>:<a>:<+|-|×>:<b>" (items: apple, mango, banana, orange, star, ball, pencil, book, fish, bird, cat, dog, flower, cup; a,b <= 10 for +; a <= 12 for -; a <= 5 and b <= 6 for ×).
+- For single concept/object questions, use one of [${VISUAL_KEYS.join(', ')}].
+For 1 question, set "visual":"" so not every question has an image.`
         : '';
 
       const parsed = await callGroqJson(
