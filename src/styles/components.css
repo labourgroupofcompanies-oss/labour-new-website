@@ -518,3 +518,122 @@
   box-shadow: 0 1px 0 #86efac;
 }
 
+/* ==========================================================================
+   GAME REACTION & GRAND REWARD CELEBRATIONS
+   ========================================================================== */
+@keyframes rewardPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes rewardIconBounce {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.18) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.08) rotate(6deg);
+  }
+}
+
+@keyframes grandStageEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(16px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes grandTrophyFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.04);
+  }
+}
+
+@keyframes grandStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.25) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.reward-reaction-pop {
+  animation: rewardPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reward-icon-bounce {
+  animation: rewardIconBounce 0.55s ease-out both;
+}
+
+.reward-xp-pill {
+  animation: rewardPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.grand-reward-stage {
+  animation: grandStageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.grand-trophy-hero {
+  animation: grandTrophyFloat 2.8s ease-in-out infinite;
+  transition: transform 0.15s ease;
+}
+
+.grand-trophy-hero:hover {
+  transform: scale(1.08);
+}
+
+.grand-trophy-hero:active {
+  transform: scale(0.95);
+}
+
+.grand-star-pop {
+  animation: grandStarPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.grand-star-delay-1 {
+  animation-delay: 0.12s;
+}
+
+.grand-star-delay-2 {
+  animation-delay: 0.28s;
+}
+
+.grand-star-delay-3 {
+  animation-delay: 0.44s;
+}
+
+.grand-xp-banner {
+  animation: rewardPopIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+

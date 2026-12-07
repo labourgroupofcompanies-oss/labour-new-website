@@ -69,12 +69,29 @@ export function playTone(type = 'correct') {
         playNote(ctx, { freq: 293.66, start: now, duration: 0.24, volume: 0.12, type: 'sine', slideTo: 215 });
         playNote(ctx, { freq: 146.83, start: now, duration: 0.22, volume: 0.06, type: 'triangle', slideTo: 110 });
       }
+    } else if (type === 'streak') {
+      // Energetic combo streak chime (E5 -> G#5 -> B5 -> E6)
+      playNote(ctx, { freq: 659.25, start: now, duration: 0.12, volume: 0.13, type: 'triangle' });
+      playNote(ctx, { freq: 830.61, start: now + 0.06, duration: 0.14, volume: 0.14, type: 'sine' });
+      playNote(ctx, { freq: 987.77, start: now + 0.12, duration: 0.16, volume: 0.14, type: 'triangle' });
+      playNote(ctx, { freq: 1318.51, start: now + 0.18, duration: 0.3, volume: 0.13, type: 'sine' });
     } else if (type === 'win') {
       // Celebratory 4-note fanfare (C5 -> E5 -> G5 -> C6)
       playNote(ctx, { freq: 523.25, start: now, duration: 0.16, volume: 0.13, type: 'sine' });
       playNote(ctx, { freq: 659.25, start: now + 0.09, duration: 0.16, volume: 0.13, type: 'sine' });
       playNote(ctx, { freq: 783.99, start: now + 0.18, duration: 0.18, volume: 0.14, type: 'triangle' });
       playNote(ctx, { freq: 1046.5, start: now + 0.28, duration: 0.42, volume: 0.16, type: 'sine' });
+    } else if (type === 'grandWin') {
+      // Grand celebratory trumpet/chime fanfare with warm final chord
+      playNote(ctx, { freq: 523.25, start: now, duration: 0.14, volume: 0.14, type: 'triangle' });
+      playNote(ctx, { freq: 659.25, start: now + 0.1, duration: 0.14, volume: 0.14, type: 'triangle' });
+      playNote(ctx, { freq: 783.99, start: now + 0.2, duration: 0.16, volume: 0.15, type: 'triangle' });
+      playNote(ctx, { freq: 1046.5, start: now + 0.31, duration: 0.22, volume: 0.16, type: 'sine' });
+      // Triumphant flourish + C-major chord sparkle
+      playNote(ctx, { freq: 783.99, start: now + 0.48, duration: 0.14, volume: 0.13, type: 'triangle' });
+      playNote(ctx, { freq: 1046.5, start: now + 0.58, duration: 0.58, volume: 0.16, type: 'sine' });
+      playNote(ctx, { freq: 1318.51, start: now + 0.62, duration: 0.54, volume: 0.12, type: 'sine' });
+      playNote(ctx, { freq: 1567.98, start: now + 0.66, duration: 0.5, volume: 0.1, type: 'triangle' });
     }
   } catch {
     // ignore audio errors

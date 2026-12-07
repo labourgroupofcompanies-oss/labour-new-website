@@ -39,6 +39,11 @@ import SEO from '../components/SEO';
 import AdSlot from '../components/AdSlot';
 import CompetitionZone from '../components/CompetitionZone';
 import QuestionVisual from '../components/QuestionVisual';
+import {
+  CorrectReactionBanner,
+  GrandRewardCard,
+  triggerCorrectBurst,
+} from '../components/GameRewards';
 import { playTone } from '../lib/gameAudio';
 import {
   AI_TOPICS,
@@ -220,6 +225,8 @@ function QuizRunner({
   const [selected, setSelected] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
+  const [roundStreak, setRoundStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
   const [finished, setFinished] = useState(false);
   const [earnedXp, setEarnedXp] = useState(0);
   const [followUpInput, setFollowUpInput] = useState('');
@@ -249,13 +256,18 @@ function QuizRunner({
     if (selected !== null) return;
     setSelected(idx);
     if (idx === current.answer) {
+      const nextStreak = roundStreak + 1;
+      setRoundStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
       setCorrectCount((c) => c + 1);
-      playTone('correct');
+      playTone(nextStreak >= 3 ? 'streak' : 'correct');
+      triggerCorrectBurst(nextStreak);
       if (isWeakSpotMode) {
         const updated = markWeakSpotMastered(current.q);
         if (onWeakSpotsChange) onWeakSpotsChange(updated);
       }
     } else {
+      setRoundStreak(0);
       playTone('wrong');
       const updated = saveWeakSpotQuestion(current, topicLabel);
       if (onWeakSpotsChange) onWeakSpotsChange(updated);
@@ -275,7 +287,7 @@ function QuizRunner({
       const totalXp = baseXp + bonus;
       setEarnedXp(totalXp);
       setFinished(true);
-      playTone('win');
+      playTone('grandWin');
       onCompleteRound({
         xpEarned: totalXp,
         correct: correctCount,
@@ -293,25 +305,23 @@ function QuizRunner({
       streak: profile.streak || 1,
       groupName: profile.groupName || 'your team',
     });
-    const stars = correctCount === questions.length ? 3 : correctCount >= 3 ? 2 : 1;
+    const bonusLabel = isDaily
+      ? 'Daily +50 XP Bonus'
+      : correctCount === questions.length
+        ? 'Perfect +30 XP Bonus'
+        : 'Set Complete +10 XP';
 
     return (
-      <div style={{ textAlign: 'center', maxWidth: '520px', margin: '0 auto', padding: '1rem 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '0.65rem' }}>
-          {[1, 2, 3].map((n) => (
-            <Star
-              key={n}
-              size={34}
-              color={n <= stars ? '#f59e0b' : '#cbd5e1'}
-              fill={n <= stars ? '#f59e0b' : 'none'}
-            />
-          ))}
-        </div>
-        <h2 style={{ marginBottom: '0.35rem' }}>{coach.headline}</h2>
-        <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1d4ed8', marginBottom: '1rem' }}>
-          +{earnedXp} XP for {profile.groupName}
-        </div>
-
+      <GrandRewardCard
+        learnerName={profile.name || 'Champion'}
+        groupName={profile.groupName || 'your team'}
+        correct={correctCount}
+        total={questions.length}
+        bestStreak={bestStreak}
+        earnedXp={earnedXp}
+        bonusLabel={bonusLabel}
+        headline={coach.headline}
+      >
         <div
           style={{
             backgroundColor: '#eff6ff',
@@ -332,14 +342,14 @@ function QuizRunner({
           type="button"
           className="btn btn-primary"
           onClick={onExit}
-          style={{ padding: '0.9rem 1.75rem', fontSize: '1rem', borderRadius: '12px' }}
+          style={{ padding: '0.9rem 1.75rem', fontSize: '1rem', borderRadius: '12px', fontWeight: 700 }}
         >
-          <RotateCcw size={17} /> {isWeakSpotMode ? 'Back to Games' : 'Play Again'}
+          <RotateCcw size={17} /> {isWeakSpotMode ? 'Back to Games' : 'Play Next Set'}
         </button>
 
         {/* AdSense-safe placement on the natural round summary screen */}
         <AdSlot slot="quiz-results" style={{ marginTop: '1.5rem', marginBottom: 0 }} />
-      </div>
+      </GrandRewardCard>
     );
   }
 
@@ -466,7 +476,7 @@ function QuizRunner({
         })}
       </div>
 
-      {/* Clear Big Next Button + Ask AI Tutor on wrong answer */}
+      {/* Clear Big Next Button + Reaction Reward on correct + Ask AI Tutor on wrong */}
       {selected !== null && (
         <div
           style={{
@@ -477,6 +487,9 @@ function QuizRunner({
             border: `2px solid ${selected === current.answer ? '#86efac' : '#fcd34d'}`,
           }}
         >
+          {selected === current.answer && (
+            <CorrectReactionBanner streak={roundStreak} xpGain={20} seed={step} />
+          )}
           <p style={{ margin: '0 0 0.85rem', fontSize: '0.94rem', color: '#0f172a', fontWeight: 500, display: 'flex', alignItems: 'flex-start', gap: '7px' }}>
             {selected === current.answer ? (
               <CheckCircle2 size={18} color="#16a34a" style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -597,7 +610,7 @@ function QuizRunner({
             onClick={handleNext}
             style={{ width: '100%', padding: '0.85rem', fontSize: '1rem', borderRadius: '10px', fontWeight: 700 }}
           >
-            {step + 1 < questions.length ? 'Next' : 'Finish'}
+            {step + 1 < questions.length ? 'Next Question' : 'Claim Grand Reward'}
           </button>
         </div>
       )}
@@ -745,6 +758,8 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
   const [correct, setCorrect] = useState(0);
   const [answered, setAnswered] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [lastXpGain, setLastXpGain] = useState(10);
   const [round, setRound] = useState(() => makeMathRound(1, selectedClass));
   const [flash, setFlash] = useState(null);
   const [recorded, setRecorded] = useState(false);
@@ -759,7 +774,7 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
   useEffect(() => {
     if (timeLeft === 0 && started && !recorded) {
       setRecorded(true);
-      playTone('win');
+      playTone('grandWin');
       if (score > 0) onCompleteRound({ xpEarned: score, correct, answered });
     }
   }, [timeLeft, started, recorded, score, correct, answered, onCompleteRound]);
@@ -777,6 +792,8 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
     setCorrect(0);
     setAnswered(0);
     setStreak(0);
+    setBestStreak(0);
+    setLastXpGain(10);
     setRecorded(false);
     setFlash(null);
     setRound(firstRound);
@@ -791,11 +808,15 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
 
     let nextTier = tier;
     if (isRight) {
-      playTone('correct');
       const nextStreak = streak + 1;
+      const gain = tier * 10;
+      playTone(nextStreak >= 3 ? 'streak' : 'correct');
+      triggerCorrectBurst(nextStreak);
       setStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
+      setLastXpGain(gain);
       setCorrect((c) => c + 1);
-      setScore((s) => s + tier * 10);
+      setScore((s) => s + gain);
       setFlash('right');
       if (nextStreak % 3 === 0 && tier < 3) nextTier = tier + 1;
     } else {
@@ -813,7 +834,7 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
           : makeMathRound(nextTier, selectedClass);
       setRound(nextQ);
       setFlash(null);
-    }, 400);
+    }, 520);
   };
 
   if (!started) {
@@ -849,7 +870,7 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
 
   if (timeLeft === 0) {
     return (
-      <div style={{ maxWidth: '500px', margin: '0 auto', textAlign: 'center', padding: '0.5rem 0 1.25rem' }}>
+      <div style={{ maxWidth: '540px', margin: '0 auto', textAlign: 'center', padding: '0.25rem 0 1.25rem' }}>
         <ClassSelectorBar
           value={selectedClass}
           onChange={onChangeClass}
@@ -858,29 +879,34 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
           bg="#f0fdf4"
           border="#86efac"
         />
-        <div style={{ width: '64px', height: '64px', borderRadius: '16px', backgroundColor: '#fef3c7', color: '#b45309', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.75rem' }}>
-          <Trophy size={32} />
-        </div>
-        <h2>+{score} XP</h2>
-        <p style={{ marginBottom: '1.25rem' }}>
-          {correct} right answers ({selectedClass}) added to <strong>{profile.groupName}</strong>.
-        </p>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={loadingAi}
-          onClick={start}
-          style={{ padding: '0.85rem 1.75rem', borderRadius: '12px' }}
+        <GrandRewardCard
+          learnerName={profile.name || 'Champion'}
+          groupName={profile.groupName || 'your team'}
+          correct={correct}
+          total={Math.max(answered, 1)}
+          bestStreak={bestStreak}
+          earnedXp={score}
+          bonusLabel={`${selectedClass} Speed Math`}
+          headline={correct >= 8 ? 'MATH LIGHTNING!' : correct >= 4 ? 'GREAT MATH ROUND!' : 'MATH ROUND COMPLETE!'}
+          subtitle={`${correct} right answers in 60 seconds for ${profile.groupName}!`}
         >
-          <RotateCcw size={16} /> {loadingAi ? `Preparing ${selectedClass} Math...` : 'Play Again'}
-        </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={loadingAi}
+            onClick={start}
+            style={{ padding: '0.9rem 1.85rem', borderRadius: '12px', fontSize: '1rem', fontWeight: 700 }}
+          >
+            <RotateCcw size={16} /> {loadingAi ? `Preparing ${selectedClass} Math...` : 'Play Again'}
+          </button>
+        </GrandRewardCard>
       </div>
     );
   }
 
   return (
     <div style={{ maxWidth: '460px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1rem', fontWeight: 700, fontSize: '0.86rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.65rem', fontWeight: 700, fontSize: '0.86rem' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#15803d', backgroundColor: '#f0fdf4', padding: '0.3rem 0.7rem', borderRadius: '999px' }}>
           <GraduationCap size={14} /> {selectedClass}
         </span>
@@ -888,6 +914,30 @@ function TapMathGame({ profile, onChangeClass, onCompleteRound }) {
           <Clock size={15} /> {timeLeft}s
         </span>
         <span style={{ color: '#1d4ed8' }}>+{score} XP</span>
+      </div>
+
+      {/* Fixed-height reaction reward slot so cards never jump */}
+      <div style={{ minHeight: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.55rem' }}>
+        {flash === 'right' ? (
+          <CorrectReactionBanner compact streak={streak} xpGain={lastXpGain} seed={correct} />
+        ) : streak >= 2 ? (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '0.25rem 0.7rem',
+              borderRadius: '999px',
+              backgroundColor: '#fffbeb',
+              border: '1px solid #fcd34d',
+              color: '#b45309',
+              fontSize: '0.8rem',
+              fontWeight: 800,
+            }}
+          >
+            <Flame size={14} color="#ea580c" /> {streak}x Streak — keep going!
+          </span>
+        ) : null}
       </div>
 
       <div className={`math-equation-card ${flash === 'right' ? 'is-right' : flash === 'wrong' ? 'is-wrong' : ''}`}>
@@ -953,6 +1003,9 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
   const [tiles, setTiles] = useState(() => makeLetterTiles(current.word));
   const [picked, setPicked] = useState([]);
   const [won, setWon] = useState(false);
+  const [wordStreak, setWordStreak] = useState(0);
+  const [bestWordStreak, setBestWordStreak] = useState(0);
+  const [setCompleted, setSetCompleted] = useState(false);
 
   // Background AI monitor: holds the next pre-fetched unseen batch of words
   const nextBatchRef = useRef(null);
@@ -987,6 +1040,9 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
           setTiles(makeLetterTiles(fresh[0].word));
           setPicked([]);
           setWon(false);
+          setWordStreak(0);
+          setBestWordStreak(0);
+          setSetCompleted(false);
         }
       })
       .finally(() => {
@@ -1013,11 +1069,21 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
     }
   }, [idx, words.length, selectedClass]);
 
-  const handleAdvanceWord = async () => {
+  const handleAdvanceWord = () => {
     if (idx + 1 < words.length) {
       loadWord(idx + 1, words);
       return;
     }
+    // Finished the whole spelling set -> Grand Reward!
+    setSetCompleted(true);
+    playTone('grandWin');
+    onCompleteRound({ xpEarned: 30, correct: 0, answered: 0 });
+  };
+
+  const handleStartNextWordSet = async () => {
+    setSetCompleted(false);
+    setWordStreak(0);
+    setBestWordStreak(0);
     // Seamlessly swap in the pre-fetched AI batch (or fetch immediately if still in flight)
     if (nextBatchRef.current) {
       const fresh = nextBatchRef.current;
@@ -1046,10 +1112,15 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
     const built = nextPicked.map((p) => p.ch).join('');
     if (built.length === current.word.length) {
       if (built === current.word) {
+        const nextStreak = wordStreak + 1;
+        setWordStreak(nextStreak);
+        setBestWordStreak((b) => Math.max(b, nextStreak));
         setWon(true);
-        playTone('correct');
+        playTone(nextStreak >= 3 ? 'streak' : 'correct');
+        triggerCorrectBurst(nextStreak);
         onCompleteRound({ xpEarned: 15, correct: 1, answered: 1 });
       } else {
+        setWordStreak(0);
         playTone('wrong');
         setTimeout(() => setPicked([]), 550);
       }
@@ -1078,6 +1149,27 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
         <div style={{ padding: '2.5rem 1rem', color: '#64748b', fontWeight: 600 }}>
           Preparing {selectedClass} spelling words...
         </div>
+      ) : setCompleted ? (
+        <GrandRewardCard
+          learnerName={profile.name || 'Champion'}
+          groupName={profile.groupName || 'your team'}
+          correct={words.length}
+          total={words.length}
+          bestStreak={bestWordStreak}
+          earnedXp={words.length * 15 + 30}
+          bonusLabel="Spelling Set +30 XP Bonus"
+          headline="SPELLING CHAMPION!"
+          subtitle={`You spelled all ${words.length} ${selectedClass} words and unlocked a +30 XP Grand Bonus!`}
+        >
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleStartNextWordSet}
+            style={{ padding: '0.9rem 1.85rem', borderRadius: '12px', fontSize: '1rem', fontWeight: 700 }}
+          >
+            <RotateCcw size={17} /> Play Next Word Set
+          </button>
+        </GrandRewardCard>
       ) : (
         <>
           <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#64748b', marginBottom: '0.85rem' }}>
@@ -1172,17 +1264,15 @@ function TapSpellingGame({ profile, onChangeClass, onCompleteRound }) {
 
       {won ? (
         <div>
-          <div style={{ color: '#15803d', fontWeight: 800, fontSize: '1rem', marginBottom: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <CheckCircle2 size={18} /> +15 XP for {profile.groupName}
-          </div>
+          <CorrectReactionBanner streak={wordStreak} xpGain={15} seed={idx} />
           <div>
             <button
               type="button"
               className="btn btn-primary"
               onClick={handleAdvanceWord}
-              style={{ padding: '0.8rem 1.75rem', borderRadius: '12px', fontSize: '1rem', fontWeight: 700 }}
+              style={{ padding: '0.85rem 1.85rem', borderRadius: '12px', fontSize: '1rem', fontWeight: 700 }}
             >
-              Next Word
+              {idx + 1 < words.length ? 'Next Word' : 'Claim Grand Reward'}
             </button>
           </div>
         </div>
