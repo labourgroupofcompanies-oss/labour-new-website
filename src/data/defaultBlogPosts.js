@@ -15,7 +15,7 @@ export const DEFAULT_BLOG_POSTS = [
     summary: "A detailed breakdown of the GES School-Based Assessment (SBA) directive: how class tests, project work, and homework combine into the 50% continuous assessment score alongside the 50% terminal exam.",
     cover_image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1200&auto=format&fit=crop",
     tags: ["#GES", "#ContinuousAssessment", "#SBA", "#SBC", "#ReportCards"],
-    official_source_url: "https://ges.gov.gh/directives/sba-guidelines-2026",
+    official_source_url: "https://ges.gov.gh",
     views_count: 1420,
     is_published: true,
     content: `Managing terminal report cards and continuous assessment portfolios in Ghanaian basic schools has undergone significant policy evolution under the National Council for Curriculum and Assessment (NaCCA) and Ghana Education Service (GES).
@@ -76,7 +76,7 @@ Terminal SBA dossiers must be finalized and locked at least 5 business days prio
     summary: "A practical guide to the WAEC BECE 9-point stanine scale, continuous assessment upload rules, candidate bio-data verification, and avoiding registration penalties.",
     cover_image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1200&auto=format&fit=crop",
     tags: ["#BECE", "#WAEC", "#StanineGrading", "#JHS3", "#ExamPrep"],
-    official_source_url: "https://waecgh.org/bece-guidelines-2027",
+    official_source_url: "https://www.waecgh.org",
     views_count: 980,
     is_published: true,
     content: `Every academic year, West African Examinations Council (WAEC) issues stringent protocols regarding the compilation of candidates' School-Based Assessment (SBA) records for the Basic Education Certificate Examination (BECE).
@@ -132,7 +132,7 @@ Labour Edu maintains 3-year cumulative academic archives for every student. When
     summary: "How to structure standard lesson plans aligned to NaCCA Strands, Sub-strands, and Content Standards while tracking learner progress without administrative burnout.",
     cover_image: "https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1200&auto=format&fit=crop",
     tags: ["#SBC", "#NaCCA", "#Curriculum", "#LessonPlanning", "#Assessment"],
-    official_source_url: "https://nacca.gov.gh/curriculum/basic-school-framework",
+    official_source_url: "https://nacca.gov.gh",
     views_count: 850,
     is_published: true,
     content: `The transition from objective-based education to the **Standard-Based Curriculum (SBC)** has transformed classroom facilitation across Ghana's basic schools (KG1 through Primary 6 and JHS1 to JHS3).
@@ -286,5 +286,262 @@ By implementing standardized digital billing protocols, schools can achieve near
 **Financial Best Practice:**
 Never allow cash reconciliation to sit past Friday afternoon. Always reconcile mobile money and cash collections with bank deposits daily using Labour Edu's Bursar Ledger.
 ::: `
+  },
+  {
+    id: 7,
+    title: "Teaching Early Reading & Numeracy in KG 1 to Basic 3: Visual & Phonics Strategies That Work",
+    slug: "teaching-early-reading-numeracy-kg1-basic-3-ghana",
+    category: "Curriculum & Assessment",
+    target_role: "KG & Lower Primary Teachers",
+    featured_badge: "Early Childhood Guide",
+    read_time: "6 min read",
+    author: "Abena Serwaa Boateng (Early Grade Literacy Coach)",
+    date: "September 10, 2026",
+    summary: "Practical classroom routines using phonics, picture-word correlation, and visual counting groups to help KG 1 through Basic 3 pupils build strong reading and math foundations.",
+    cover_image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#EarlyGrade", "#KG", "#LowerPrimary", "#Phonics", "#Numeracy"],
+    official_source_url: "https://nacca.gov.gh",
+    views_count: 890,
+    is_published: true,
+    content: `The first five years of formal schooling—**KG 1, KG 2, Basic 1, Basic 2, and Basic 3**—determine how confidently a child learns for the rest of their academic journey. Research across Ghanaian basic schools consistently shows that learners who master decoding sounds and visual number sense by Basic 3 perform far better in Upper Primary and JHS.
+
+### 1. Why Picture-Word Correlation Accelerates Reading
+
+Young children connect abstract letters to meaning much faster when words are paired with familiar everyday images—such as fruits (mango, banana, apple), animals (cat, fish, bird), and classroom objects (book, pencil, clock).
+
+- **Sound-First Warmups (10 Minutes Daily):** Start every English lesson by blending 3-letter and 4-letter phonics sounds aloud before opening exercise books.
+- **Picture-Clue Spelling Games:** Show an illustration alongside scrambled letter tiles so learners actively connect meaning, sound, and spelling order.
+- **Gradual Release to Text:** Once pupils recognize 70–80% of vocabulary visually, mix in text-only prompts so they learn to read independently without relying solely on pictures.
+
+### 2. Visual Counting for Addition, Subtraction, and Early Multiplication
+
+Abstract equations like \`7 − 3 = ?\` or \`3 × 4 = ?\` can confuse Lower Primary learners if taught only by rote memorization. Concrete and pictorial grouping builds genuine understanding:
+
+| Concept | Recommended Class | Visual Classroom Method |
+| :--- | :--- | :--- |
+| **Simple Addition** | KG 1 – Basic 1 | Place two visible groups of counters (e.g., 4 apples + 3 apples) and count forward from the larger group. |
+| **Take-Away Subtraction** | Basic 1 – Basic 2 | Draw the starting set and cross out the subtracted items so pupils count only what remains. |
+| **Equal Groups (×)** | Basic 2 – Basic 3 | Draw 3 circles with 4 stars inside each circle to show that multiplication is repeated addition. |
+
+:::tip
+**Classroom Practice Idea:**
+Use the free **Labour Edu Educational Games** (AI Quiz, Math, and Spell) with the class selector set to KG 1 through Basic 3. The majority of questions automatically pair with matching illustrations and visual counting scenes!
+:::
+
+### 3. Recording Early-Grade Progress Meaningfully
+
+In KG and Lower Primary, terminal report cards should highlight developmental growth—listening skills, letter-sound recognition, neatness, and participation—alongside continuous assessment marks so parents know exactly how to support reading at home.`
+  },
+  {
+    id: 8,
+    title: "How to Prepare JHS 3 Candidates for BECE Mathematics & Integrated Science Without Burnout",
+    slug: "prepare-jhs-3-candidates-bece-mathematics-science",
+    category: "BECE & WASSCE",
+    target_role: "JHS Teachers & Candidates",
+    featured_badge: "BECE Study Plan",
+    read_time: "7 min read",
+    author: "Daniel Agyeman (JHS Mathematics Coordinator)",
+    date: "September 18, 2026",
+    summary: "A structured 12-week revision timetable, past-question error tracking method, and high-yield BECE topic checklist for Ghanaian Junior High School teachers and parents.",
+    cover_image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#BECE", "#Mathematics", "#IntegratedScience", "#JHS3", "#Revision"],
+    official_source_url: "https://www.waecgh.org",
+    views_count: 1210,
+    is_published: true,
+    content: `Every year, JHS 3 candidates across Ghana feel overwhelmed in the final term before the Basic Education Certificate Examination (BECE). Yet top-performing schools rarely rely on midnight cramming—they rely on **structured weekly diagnostics** and **targeted weak-spot remediation**.
+
+### 1. High-Yield BECE Mathematics Topics to Master Early
+
+Analysis of WAEC BECE papers shows that a consistent core of topics accounts for over 65% of Paper 1 and Paper 2 marks:
+
+1. **Sets and Venn Diagrams:** Identifying intersections, unions, and solving two-set word problems cleanly.
+2. **Fractions, Decimals, Percentages & Ratios:** Converting fluently and applying percentages to profit, loss, and simple interest.
+3. **Linear Equations & Inequalities:** Balancing equations step by step and representing inequalities on a number line.
+4. **Geometry & Mensuration:** Angles on straight lines, triangles, parallel lines, and area/perimeter of composite shapes.
+5. **Statistics & Probability:** Drawing neat bar charts/pie charts and calculating mean, median, and mode accurately.
+
+### 2. High-Yield Integrated Science Foundations
+
+Students often lose marks in Integrated Science not because they lack knowledge, but because they omit key scientific terms in Paper 2:
+
+- **Life Processes:** Photosynthesis equations, human digestive and circulatory systems, and balanced diets.
+- **Matter & Energy:** States of matter, mixtures vs. compounds, simple electric circuits, and forms of energy.
+- **Agriculture & Environment:** Soil types, crop rotation, ecosystems, and water purification methods.
+
+### 3. The Weak-Spot Notebook Technique
+
+Instead of re-solving 100 random questions every week, instruct each candidate to keep a dedicated **Weak-Spot Correction Book**:
+
+1. After every mock exam or quiz, copy only the missed questions.
+2. Write one clear sentence explaining *why* the correct answer works.
+3. Re-test those exact missed questions 5 days later until scored 100%.
+
+:::info
+**Automated Weak-Spot Tracking:**
+On the Labour Edu Games hub, every missed quiz question is automatically saved to the learner's **Fix Your Weak Spots** deck until they answer it correctly—making daily 10-minute revision effortless.
+:::`
+  },
+  {
+    id: 9,
+    title: "Complete Headteacher's Checklist for Opening and Closing a School Term Smoothly in Ghana",
+    slug: "headteachers-checklist-opening-closing-school-term-ghana",
+    category: "User Guides",
+    target_role: "Headteachers & Proprietors",
+    featured_badge: "School Leadership",
+    read_time: "6 min read",
+    author: "Grace Osei-Tutu (School Administration Advisor)",
+    date: "September 25, 2026",
+    summary: "From pre-term staff briefings and timetable setup to mid-term SBA audits and stress-free vacation day report card distribution—a practical term management blueprint.",
+    cover_image: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#Headteachers", "#SchoolManagement", "#TermPlanning", "#GhanaSchools"],
+    official_source_url: "https://ges.gov.gh",
+    views_count: 780,
+    is_published: true,
+    content: `Running a well-organized basic school requires clear systems at the start, middle, and close of every academic term. When administrative tasks pile up in Week 12, both teachers and parents feel the strain.
+
+### 1. Week 0–1: Pre-Term Preparation
+
+- **Staff Allocation & Login Setup:** Assign every class teacher and subject teacher to their exact classes and subjects before learners arrive.
+- **Admission & Class Promotion Rollover:** Confirm new admissions, transfers, and class lists so attendance registers and SBA sheets match 100%.
+- **Scheme of Learning Alignment:** Review weekly lesson plans against the GES academic calendar and mark public holidays early.
+
+### 2. Week 6–7: Mid-Term Academic & SBA Audit
+
+Waiting until final exam week to check continuous assessment records is the biggest cause of delayed report cards.
+
+1. Require all teachers to enter at least half of their term class exercises, homework, and mid-term test scores by Week 7.
+2. Identify classes with missing marks or learners scoring below 45% so remedial classes start immediately.
+3. Share brief mid-term progress updates with parents of struggling learners.
+
+### 3. Week 11–13: Stress-Free Exam & Vacation Week
+
+| Timeline | Key Milestone | Responsible Role |
+| :--- | :--- | :--- |
+| **End of Week 11** | All 50% SBA continuous assessment marks finalized | Subject Teachers |
+| **Week 12 (Day 1–4)** | End-of-term examinations conducted and scripts marked | All Teaching Staff |
+| **Week 12 (Day 5)** | Exam marks entered; broadsheets auto-generated & vetted | Academic Coordinator / Head |
+| **Week 13 (Vacation Day)** | Printed PDF report cards signed and distributed on time | Class Teachers & Head |
+
+:::tip
+**Save Days Every Term:**
+With Labour Edu, each teacher enters only their assigned subject marks from their own login. Totals, grades, class positions, and printable PDF report cards generate automatically in minutes.
+:::`
+  },
+  {
+    id: 10,
+    title: "Running Productive Parent-Teacher Association (PTA) Meetings That Boost Student Outcomes",
+    slug: "productive-pta-meetings-boost-student-outcomes-ghana",
+    category: "User Guides",
+    target_role: "Headteachers & Parents",
+    featured_badge: "Parent Engagement",
+    read_time: "5 min read",
+    author: "Samuel Boateng (Community Education Specialist)",
+    date: "October 02, 2026",
+    summary: "How Ghanaian schools can turn routine PTA meetings into collaborative academic sessions using clear report card data, attendance trends, and actionable home-study habits.",
+    cover_image: "https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#PTA", "#Parents", "#StudentSuccess", "#ReportCards", "#GhanaEducation"],
+    official_source_url: null,
+    views_count: 670,
+    is_published: true,
+    content: `When parents and teachers work as partners, student attendance rises, homework completion improves, and examination scores climb steadily. Yet many PTA meetings spend 90% of the time on logistics and very little time on learning outcomes.
+
+### 1. Start With Clear Academic Insights
+
+Before discussing projects or levies, spend the first 20 minutes sharing class-wide academic trends (without publicly embarrassing individual pupils):
+
+- Highlight subjects where learners improved significantly during the term.
+- Point out common skill gaps—such as reading comprehension, multiplication tables, or punctuation—and explain what the school is doing to address them.
+- Share overall attendance rates and remind guardians how missing even 2 days a month adds up to nearly a full month of lost learning per year.
+
+### 2. Help Parents Read Terminal Report Cards Properly
+
+Many parents look only at a child's overall position (e.g., "5th out of 32") and overlook valuable details on the report card:
+
+1. **Class Score vs. Exam Score:** A high class score (SBA) with a low exam score often signals exam anxiety or poor revision habits rather than lack of ability.
+2. **Teacher Remarks & Conduct:** Behavioral comments reveal classroom focus, neatness, and teamwork.
+3. **Subject-by-Subject Balance:** Spot strong subjects to encourage and weak subjects that need 15 minutes of daily home review.
+
+### 3. Give Parents a Simple 20-Minute Home Routine
+
+Provide every parent with three simple habits they can practice even with a busy work schedule:
+- Set a fixed, quiet 20-minute homework window before evening screen time.
+- Ask the child to explain one new thing they learned at school each day.
+- Check and sign the homework diary every Friday.`
+  },
+  {
+    id: 11,
+    title: "Safe Computing & Practical ICT Lessons for Ghanaian Basic Schools With Limited Computers",
+    slug: "safe-computing-practical-ict-lessons-ghana-basic-schools",
+    category: "Curriculum & Assessment",
+    target_role: "ICT Teachers & Facilitators",
+    featured_badge: "Computing & ICT",
+    read_time: "6 min read",
+    author: "Isaac Mensah (ICT Curriculum Facilitator)",
+    date: "October 09, 2026",
+    summary: "Creative rotational lab schedules, unplugged computing activities, and essential online safety rules for teaching the NaCCA Computing curriculum effectively.",
+    cover_image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#ICT", "#Computing", "#DigitalLiteracy", "#OnlineSafety", "#NaCCA"],
+    official_source_url: "https://nacca.gov.gh",
+    views_count: 740,
+    is_published: true,
+    content: `Computing is now a core competency across Ghana's Standard-Based Curriculum and Common Core Programme. Even when a school has only a handful of laptops or a small ICT lab, teachers can deliver engaging, hands-on lessons that prepare learners for the digital world.
+
+### 1. Making Small ICT Labs Work for Large Classes
+
+If you have 40 learners and 10 computers, structure every 45-minute lesson into three focused 15-minute rotations:
+
+1. **Station A — Guided Keyboard & Mouse Practice:** Pairs of learners take turns typing short paragraphs or practicing spreadsheet formulas.
+2. **Station B — Unplugged Computing:** Learners map out algorithms, flowcharts, or hardware diagrams on paper—building logical thinking without needing a screen.
+3. **Station C — Peer Quiz & Vocabulary Review:** Learners review input/output devices, shortcuts (\`Ctrl+C\`, \`Ctrl+V\`, \`Ctrl+S\`), and file management terms.
+
+### 2. Five Essential Digital Safety Rules Every Learner Should Know
+
+Before pupils ever browse the internet, teach and display these five rules in the classroom:
+
+- **Keep Passwords Private:** Never share passwords with friends or write them on public desks.
+- **Protect Personal Information:** Never post your home address, school schedule, or family phone numbers online.
+- **Think Before Clicking:** Avoid suspicious pop-ups, unknown file downloads, and "free prize" links.
+- **Respect Others Online:** Practice polite communication—cyberbullying is never acceptable.
+- **Ask a Trusted Adult:** Immediately tell a teacher or parent if anything online feels confusing or unsafe.
+
+### 3. Practical Skills That Matter Most for JHS Learners
+
+Focus heavily on real-world productivity skills: typing accuracy, formatting a clean document, entering simple sums and averages in a spreadsheet, and organizing files neatly into folders.`
+  },
+  {
+    id: 12,
+    title: "Supporting Struggling Learners in Mixed-Ability Classrooms: Practical Remediation Methods",
+    slug: "supporting-struggling-learners-mixed-ability-classrooms-ghana",
+    category: "Curriculum & Assessment",
+    target_role: "Class Teachers & Academic Heads",
+    featured_badge: "Inclusive Teaching",
+    read_time: "6 min read",
+    author: "Patience Adjei (Inclusive Education Specialist)",
+    date: "October 16, 2026",
+    summary: "Actionable classroom differentiation techniques, peer-buddy systems, and continuous assessment tracking that help slower learners catch up without holding back fast learners.",
+    cover_image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1200&auto=format&fit=crop",
+    tags: ["#InclusiveEducation", "#Remediation", "#TeachingTips", "#BasicSchools"],
+    official_source_url: "https://ges.gov.gh",
+    views_count: 820,
+    is_published: true,
+    content: `Almost every classroom in Ghana contains learners at very different stages of readiness—some read fluently above grade level, while others still struggle with basic decoding or number facts. Managing a mixed-ability class well is one of the highest-impact skills a teacher can develop.
+
+### 1. Spot Learning Gaps Early Through Weekly Micro-Checks
+
+Do not wait for end-of-term exams to discover that a pupil has fallen behind. Use a 3-minute **Exit Ticket** at the end of Friday's lesson:
+
+- Ask 2 quick questions covering the week's core indicator.
+- Sort exercise books into three quick stacks: **Mastered**, **Almost There**, and **Needs Help**.
+- Spend 15 minutes during the next week's intervention period re-teaching the **Needs Help** group using simpler examples and visual aids.
+
+### 2. Three Classroom Differentiation Techniques That Require Zero Extra Budget
+
+1. **Tiered Practice Questions:** Write 6 board exercises arranged from easiest (1–2) to standard (3–4) to challenge (5–6). Everyone builds confidence on the first two before stretching further.
+2. **Structured Peer-Buddy Seating:** Pair a patient, high-performing learner with a classmate who needs encouragement during group work—explaining a concept reinforces mastery for the helper too.
+3. **Praise Effort and Strategy:** Replace generic labels like "weak student" with specific feedback such as *"You lined up the tens and ones neatly today—now let's check the carrying step."*
+
+### 3. Tracking Growth Across Terms
+
+When schools maintain organized digital SBA records across Term 1, Term 2, and Term 3, headteachers and teachers can see whether remediation is truly lifting a learner's scores—and celebrate every upward step with the child's parents.`
   }
 ];

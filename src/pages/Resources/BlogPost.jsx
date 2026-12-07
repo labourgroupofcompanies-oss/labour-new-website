@@ -652,7 +652,7 @@ export default function BlogPost() {
               </a>
 
               <Link
-                to="/book-demo"
+                to="/register"
                 style={{
                   background: '#FFFFFF',
                   color: '#09090B',
@@ -666,7 +666,7 @@ export default function BlogPost() {
                   gap: '6px'
                 }}
               >
-                <span>Book Live Demo</span>
+                <span>Register Your School</span>
                 <ArrowRight size={16} />
               </Link>
             </div>

@@ -1,59 +1,60 @@
 :root {
-  /* Brand Color Palette - Refined Minimalist */
-  --primary-blue: #09090b; /* Sophisticated stark black/navy as main brand color */
-  --primary-blue-hover: #27272a;
-  --primary-blue-light: rgba(9, 9, 11, 0.03);
-  --primary-blue-border: rgba(9, 9, 11, 0.08);
-  
-  --accent-color: #2563eb; /* Cobalt blue reserved for precise highlights */
-  --accent-color-hover: #1d4ed8;
-  --accent-light: rgba(37, 99, 235, 0.04);
-  
-  --dark-navy: #09090b;
-  --dark-navy-hover: #18181b;
-  --navy-slate: #27272a;
-  --navy-light: #52525b;
-  
-  --white: #FFFFFF;
-  --bg-light: #FAFAFA;
-  --bg-slate: #09090b;
-  
-  --border-light: #E4E4E7;
-  --border-dark: #27272a;
-  
-  --text-primary: #18181b;
-  --text-muted: #71717a;
-  --text-light: #A1A1AA;
-  
-  --gold-accent: #f59e0b;
-  --gold-accent-hover: #d97706;
-  --gold-light: rgba(245, 158, 11, 0.04);
-  
-  --success: #10B981;
-  --success-light: rgba(16, 185, 129, 0.03);
-  --error: #EF4444;
-  --error-light: rgba(239, 68, 68, 0.03);
-  --warning: #F59E0B;
+  /* Clean, trustworthy palette */
+  --primary-blue: #1d4ed8;
+  --primary-blue-hover: #1e40af;
+  --primary-blue-light: #eff6ff;
+  --primary-blue-border: #bfdbfe;
 
-  /* Extremely Soft Luxury Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 4px 30px 0 rgba(0, 0, 0, 0.02);
-  --shadow-lg: 0 10px 40px 0 rgba(0, 0, 0, 0.03);
-  --shadow-xl: 0 24px 60px 0 rgba(0, 0, 0, 0.04);
+  --accent-color: #1d4ed8;
+  --accent-color-hover: #1e40af;
+  --accent-light: #eff6ff;
 
-  /* Modern Large Radii - Sleek, less round */
+  --dark-navy: #0f172a;
+  --dark-navy-hover: #1e293b;
+  --navy-slate: #334155;
+  --navy-light: #64748b;
+
+  --white: #ffffff;
+  --bg-light: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-slate: #0f172a;
+
+  --border-light: #e2e8f0;
+  --border-dark: #1e293b;
+
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --text-light: #94a3b8;
+
+  --gold-accent: #d97706;
+  --gold-accent-hover: #b45309;
+  --gold-light: #fffbeb;
+
+  --success: #15803d;
+  --success-light: #f0fdf4;
+  --error: #dc2626;
+  --error-light: #fef2f2;
+  --warning: #d97706;
+
+  /* Subtle shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.08);
+  --shadow-xl: 0 18px 36px rgba(15, 23, 42, 0.1);
+
+  /* Clean radii */
   --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-full: 9999px;
 
   /* Transitions */
-  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.18s ease;
+  --transition-normal: 0.28s ease;
+  --transition-slow: 0.45s ease;
 
   /* Container Metrics */
-  --max-width: 1100px;
-  --header-height: 72px;
+  --max-width: 1080px;
+  --header-height: 68px;
 }

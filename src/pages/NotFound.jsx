@@ -1,32 +1,27 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, ArrowRight } from 'lucide-react';
 import SEO from '../components/SEO';
 
 export default function NotFound() {
   return (
-    <div style={{ padding: '8rem 0', minHeight: 'calc(100vh - 350px)', display: 'flex', alignItems: 'center' }}>
+    <section className="section" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center' }}>
       <SEO pageKey="notFound" />
-      <div className="container text-center animate-slide-up">
-        <div className="flex-center mb-4">
-          <div style={{ background: 'var(--primary-blue-light)', padding: '1.5rem', borderRadius: '50%', color: 'var(--primary-blue)' }}>
-            <ShieldAlert size={48} />
-          </div>
-        </div>
-        <h1 style={{ fontSize: '4rem', fontWeight: 800, marginBottom: '1rem', letterSpacing: '-0.04em' }}>404</h1>
-        <h2 style={{ fontSize: '1.75rem', marginBottom: '1.5rem' }}>Page Not Found</h2>
-        <p style={{ maxWidth: '500px', margin: '0 auto 2.5rem', color: 'var(--text-muted)' }}>
-          The requested educational ledger page or dashboard link could not be located in our secure data centre database.
+      <div className="container text-center" style={{ maxWidth: '520px' }}>
+        <h1 style={{ fontSize: '3.5rem', marginBottom: '0.5rem' }}>404</h1>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Page not found</h2>
+        <p style={{ marginBottom: '1.75rem' }}>
+          The page you are looking for may have been moved or removed. You can return to the home
+          page or register your school below.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <Link to="/" className="btn btn-primary">
-            Return to Dashboard <ArrowRight size={16} />
+            Go to Home
           </Link>
-          <Link to="/contact" className="btn btn-secondary">
-            Speak to Support
+          <Link to="/register" className="btn btn-secondary">
+            Register &amp; Download
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

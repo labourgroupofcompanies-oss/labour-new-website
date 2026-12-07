@@ -8,7 +8,7 @@ export default function FloatingWhatsApp() {
   const intervalRef = useRef(null);
 
   const phoneNumber = "233245660622";
-  const defaultMessage = "Hello Labour Edu team! I'd like to inquire about getting Labour Edu App for my school.";
+  const defaultMessage = "Hello Labour Edu team! I need assistance with the report card system for my school.";
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(defaultMessage)}`;
 
   // Helper to trigger vanishing animation after duration

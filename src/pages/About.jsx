@@ -1,105 +1,112 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Target, Eye, ShieldCheck, Heart, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Download, MessageCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 
 export default function About() {
-  const navigate = useNavigate();
-
   return (
-    <div style={{ padding: '8rem 0 5rem 0' }}>
+    <div>
       <SEO pageKey="about" />
-      <div className="container">
-        
-        {/* Top Header */}
-        <div style={{ maxWidth: '800px', marginBottom: '5rem' }} className="animate-slide-up">
-          <span style={{
-            fontSize: '0.85rem',
-            color: 'var(--primary-blue)',
-            fontWeight: '700',
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            display: 'inline-block',
-            marginBottom: '1rem'
-          }}>Our Corporate Mission</span>
-          <h1 style={{ letterSpacing: '-0.03em', marginBottom: '1.5rem', fontSize: '3rem' }}>
-            We Design Software to Simplify School Operations
+
+      <section className="section section-muted" style={{ paddingTop: '3.5rem', paddingBottom: '3rem' }}>
+        <div className="container" style={{ maxWidth: '820px' }}>
+          <span className="badge">About Labour Edu</span>
+          <h1 style={{ marginBottom: '0.85rem' }}>
+            Making terminal report card generation simple for schools in Ghana
           </h1>
-          <p className="lead">
-            Labour Edu App is dedicated to building modern software infrastructure for schools, 
-            empowering administrators in Ghana to operate efficiently, securely, and offline.
+          <p className="lead" style={{ marginBottom: 0 }}>
+            Labour Edu is a dedicated report card generation platform created to save headteachers
+            and teachers from the stress, late nights, and calculation errors of preparing terminal
+            reports by hand.
           </p>
         </div>
+      </section>
 
-        {/* Mission / Vision / Values split grid */}
-        <div className="grid grid-3 mb-12">
-          
-          {/* Mission */}
-          <div className="card">
-            <div style={{ color: 'var(--primary-blue)', marginBottom: '1rem' }}><Target size={32} /></div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Our Mission</h3>
-            <p style={{ fontSize: '0.9rem', margin: 0 }}>
-              To eliminate administrative friction in Ghanaian schools by providing paperless, offline-resilient operational and academic grading software.
-            </p>
-          </div>
-
-          {/* Vision */}
-          <div className="card">
-            <div style={{ color: 'var(--primary-blue)', marginBottom: '1rem' }}><Eye size={32} /></div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Our Vision</h3>
-            <p style={{ fontSize: '0.9rem', margin: 0 }}>
-              A future where every educational institution in Ghana manages fees, transcripts, and records instantly from a single secure cloud interface.
-            </p>
-          </div>
-
-          {/* Core Values */}
-          <div className="card">
-            <div style={{ color: 'var(--primary-blue)', marginBottom: '1rem' }}><ShieldCheck size={32} /></div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Trust & Protection</h3>
-            <p style={{ fontSize: '0.9rem', margin: 0 }}>
-              We build with data sovereignty and DPA 2012 principles, ensuring student record histories remain fully protected, sandboxed, and secure.
-            </p>
-          </div>
-
-        </div>
-
-        {/* Story Section */}
-        <div className="grid grid-2 mb-12 align-center">
-          <div>
-            <h2 style={{ letterSpacing: '-0.02em', marginBottom: '1rem' }}>Why Labour Edu Exists</h2>
-            <p style={{ lineHeight: '1.75' }}>
-              Educational management systems in Ghana have historically been either too simple (cartoon-like platforms) 
-              or excessively complex (designed for Western corporate universities, requiring constant internet access). 
-            </p>
-            <p style={{ lineHeight: '1.75' }}>
-              Labour Edu App was founded to solve this dilemma. We built a simple, reliable platform tailored specifically for Ghanaian 
-              school operations: providing instant access to student information, continuous grade updates, and terminal report compilation, 
-              all fully capable of running offline and compliant with local GES reporting structures.
-            </p>
-          </div>
-          
-          <div className="card" style={{ background: 'var(--bg-slate)', color: 'white', padding: '3rem' }}>
-            <span style={{ color: 'var(--gold-accent)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Built for the future</span>
-            <h3 style={{ color: 'white', marginTop: '0.5rem', marginBottom: '1rem' }}>Designed to Scale</h3>
-            <p style={{ color: 'var(--text-light)', fontSize: '0.95rem', lineHeight: '1.65', margin: 0 }}>
-              Our name, 'Labour', signifies the diligent work of administrators, headteachers, and owners who carry the future of our nation. 
-              We make their labor simple, secure, and modern.
-            </p>
-          </div>
-        </div>
-
-        {/* CTA Banner */}
-        <div className="card text-center" style={{ borderColor: 'var(--primary-blue-border)', background: 'var(--primary-blue-light)', padding: '3rem 2rem' }}>
-          <h3 style={{ marginBottom: '1rem' }}>Ready to modernize your school administration?</h3>
-          <p style={{ maxWidth: '600px', margin: '0 auto 2rem' }}>
-            Schedule a virtual presentation with our Labour Edu team to inspect both standard and enterprise editions.
+      <section className="section">
+        <div className="container" style={{ maxWidth: '820px' }}>
+          <h2 style={{ fontSize: '1.5rem' }}>Why we built Labour Edu</h2>
+          <p>
+            Every term across Ghana, headteachers and subject teachers spend days manually summing
+            continuous assessment scores, scaling exam marks, writing broadsheets, and copying
+            results onto individual report cards. One arithmetic mistake on a class sheet can delay
+            vacation day for an entire school.
           </p>
-          <button type="button" className="btn btn-primary" onClick={() => navigate('/book-demo')}>
-            Book a Consultation <ArrowRight size={16} />
-          </button>
-        </div>
+          <p>
+            Many existing school software packages are either too complicated for everyday use or
+            packed with features that basic schools do not need. We built Labour Edu to focus on one
+            essential responsibility and do it reliably: helping schools set up their classes, let
+            teachers enter scores from their own accounts, and print clean GES-compliant report cards
+            on time.
+          </p>
 
-      </div>
+          <h2 style={{ fontSize: '1.5rem', marginTop: '2.25rem' }}>What guides our work</h2>
+          <div className="grid grid-3" style={{ gap: '1.25rem', marginTop: '1rem', marginBottom: '2.25rem' }}>
+            <div style={{ border: '1px solid var(--border-light)', borderRadius: '8px', padding: '1.25rem' }}>
+              <h4 style={{ marginBottom: '0.4rem' }}>Simplicity First</h4>
+              <p style={{ margin: 0, fontSize: '0.92rem' }}>
+                Every screen is designed so any teacher or headteacher can learn it in a few minutes
+                without needing an IT department.
+              </p>
+            </div>
+            <div style={{ border: '1px solid var(--border-light)', borderRadius: '8px', padding: '1.25rem' }}>
+              <h4 style={{ marginBottom: '0.4rem' }}>Accuracy &amp; Privacy</h4>
+              <p style={{ margin: 0, fontSize: '0.92rem' }}>
+                Automated SBA calculations eliminate manual errors, and we handle school records in
+                line with Ghana&apos;s Data Protection Act, 2012 (Act 843).
+              </p>
+            </div>
+            <div style={{ border: '1px solid var(--border-light)', borderRadius: '8px', padding: '1.25rem' }}>
+              <h4 style={{ marginBottom: '0.4rem' }}>Real Human Support</h4>
+              <p style={{ margin: 0, fontSize: '0.92rem' }}>
+                Based in Oti Kadjebi, Ghana, our team assists schools directly on WhatsApp and
+                through short step-by-step tutorials.
+              </p>
+            </div>
+          </div>
+
+          <h2 style={{ fontSize: '1.5rem' }}>Beyond report cards: Free educational resources</h2>
+          <p>
+            In addition to our report card software, this website publishes practical articles on GES
+            School-Based Assessment (SBA) guidelines, BECE preparation, and free browser-based
+            educational games that learners and teachers can use for classroom practice.
+          </p>
+
+          <div
+            style={{
+              marginTop: '2.5rem',
+              padding: '1.75rem',
+              borderRadius: '10px',
+              backgroundColor: 'var(--bg-light)',
+              border: '1px solid var(--border-light)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+            }}
+          >
+            <div>
+              <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem' }}>Want to try Labour Edu at your school?</h3>
+              <p style={{ margin: 0, fontSize: '0.92rem' }}>
+                Register your school to get the download link or reach us on WhatsApp.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <Link to="/register" className="btn btn-primary">
+                <Download size={16} /> Register &amp; Download
+              </Link>
+              <a
+                href="https://wa.me/233245660622"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary"
+              >
+                <MessageCircle size={16} /> WhatsApp Us
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

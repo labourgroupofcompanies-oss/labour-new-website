@@ -1,8 +1,13 @@
-# Allow all search engine crawlers (Googlebot, Bingbot, etc.)
-User-agent: *
+# Allow Google AdSense crawler explicitly
+User-agent: Mediapartners-Google
 Allow: /
 
-# Disallow indexing search scratch endpoints if any
+# Allow Googlebot and all standard search engine crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: *
+Allow: /
 Disallow: /admin
 Disallow: /private/
 

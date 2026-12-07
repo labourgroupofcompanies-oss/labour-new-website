@@ -1,21 +1,99 @@
 /* ==========================================================================
-   MOBILE & RESPONSIVE DESIGN SYSTEM (Labour Edu App)
+   MOBILE & RESPONSIVE DESIGN SYSTEM (Labour Edu)
    ========================================================================== */
+
+/* Shared responsive helper classes */
+.hero-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 2.75rem;
+  align-items: center;
+}
+
+.pdf-preview-frame {
+  width: 100%;
+  height: 540px;
+  background-color: #f1f5f9;
+}
+
+.journey-cards-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.journey-card {
+  flex: 1 1 280px;
+  max-width: 330px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 1.35rem;
+}
+
+.register-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.referral-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 2.25rem;
+  align-items: center;
+}
+
+.tutorial-steps-body {
+  padding: 1rem 1.25rem 1.25rem 3.25rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.games-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.game-board-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 2rem;
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+}
+
+.memory-card-btn {
+  height: 76px;
+  border-radius: 8px;
+  font-size: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 /* Laptop & Tablet Screens (under 1024px) */
 @media (max-width: 1024px) {
   h1 {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
   }
   h2 {
-    font-size: 1.85rem;
+    font-size: 1.75rem;
   }
   h3 {
-    font-size: 1.4rem;
+    font-size: 1.25rem;
   }
   .section {
-    padding-top: 4.5rem;
-    padding-bottom: 4.5rem;
+    padding-top: 3.75rem;
+    padding-bottom: 3.75rem;
   }
   .grid-3 {
     grid-template-columns: repeat(2, 1fr);
@@ -23,169 +101,37 @@
   .grid-4 {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+  .hero-split-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .register-split-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .referral-split-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
   /* Switch to mobile hamburger drawer menu at 1024px */
   .nav-links {
     display: none !important;
   }
   .mobile-menu-btn {
-    display: block !important;
-  }
-
-  /* Scale Banner homepage grid 2x2 on tablets */
-  .scale-banner-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 1.5rem 0 !important;
-  }
-
-  .scale-banner-item {
-    padding: 1.25rem 1rem !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
-  }
-
-  .scale-banner-item:nth-child(2n) {
-    border-right: none !important;
-  }
-
-  .scale-banner-item:nth-child(1),
-  .scale-banner-item:nth-child(2) {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: inline-flex !important;
   }
 }
 
 /* Tablet & Mobile Screens (under 768px) */
 @media (max-width: 768px) {
   html {
-    font-size: 15px; /* Baseline fluid typography */
+    font-size: 15px;
   }
 
   .container {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-  }
-  
-  .section {
-    padding-top: 3.5rem;
-    padding-bottom: 3.5rem;
-  }
-  
-  .section-header {
-    margin-bottom: 2.5rem;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-
-  /* Grid layout stack to single column */
-  .grid, .grid-2, .grid-3, .grid-4 {
-    grid-template-columns: 1fr !important;
-    gap: 1.5rem !important;
-  }
-
-  /* Flex containers stack vertically on mobile */
-  .flex-between:not(.navbar-container) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  /* Card padding optimization for mobile touch */
-  .card {
-    padding: 1.5rem !important;
-    border-radius: var(--radius-sm);
-  }
-
-  /* Scale Banner Number adjustment */
-  .scale-banner-number {
-    font-size: 2.2rem !important;
-  }
-
-  .scale-banner-label {
-    font-size: 0.75rem !important;
-  }
-
-  /* Tabs navigation touch scroll */
-  .tabs-nav {
-    display: flex;
-    width: 100%;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    margin-bottom: 2rem;
-    padding: 4px;
-  }
-
-  .tab-btn {
-    flex: 1 0 auto;
-    padding: 0.6rem 1rem;
-    font-size: 0.85rem;
-  }
-
-  /* Tables horizontal scroll */
-  .table-container {
-    margin-left: -1.25rem;
-    margin-right: -1.25rem;
-    border-radius: 0;
-    border-left: none;
-    border-right: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .pricing-table th, .pricing-table td {
-    padding: 1rem 1.25rem;
-    font-size: 0.85rem;
-  }
-
-  /* Forms mobile layout */
-  .form-group {
-    margin-bottom: 1.25rem;
-  }
-
-  .form-control {
-    font-size: 16px !important; /* Prevents auto-zoom on iOS safari */
-    padding: 0.75rem 1rem;
-  }
-  
-  /* Touch-friendly buttons */
-  .btn:not(.btn-link):not(.nav-cta-btn) {
-    width: 100%;
-    padding: 0.85rem 1.25rem;
-    font-size: 0.9rem;
-    justify-content: center;
-  }
-
-  /* Hero section adjustments */
-  .hero-container {
-    text-align: center;
-    flex-direction: column;
-  }
-
-  /* Modals mobile optimization */
-  div[style*="position: fixed"] > .card {
-    width: 94vw !important;
-    max-width: 94vw !important;
-    max-height: 85vh !important;
-    overflow-y: auto !important;
-    padding: 1.5rem !important;
-  }
-}
-
-/* Small Smartphone Viewports (under 480px) */
-@media (max-width: 480px) {
-  h1 {
-    font-size: 2rem;
-    line-height: 1.25;
-  }
-  h2 {
-    font-size: 1.5rem;
-    line-height: 1.3;
-  }
-  h3 {
-    font-size: 1.25rem;
-  }
-
-  .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
   }
 
   .section {
@@ -193,50 +139,198 @@
     padding-bottom: 2.75rem;
   }
 
+  .section-header {
+    margin-bottom: 2rem;
+  }
+
+  .grid, .grid-2, .grid-3, .grid-4 {
+    grid-template-columns: 1fr !important;
+    gap: 1.15rem !important;
+  }
+
+  .flex-between:not(.navbar-container) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+
   .card {
-    padding: 1.25rem !important;
+    padding: 1.35rem !important;
+    border-radius: 10px;
   }
 
-  .scale-banner-number {
-    font-size: 1.8rem !important;
+  .pdf-preview-frame {
+    height: 400px;
   }
 
-  .scale-banner-label {
-    font-size: 0.7rem !important;
-    letter-spacing: 0.02em !important;
+  .journey-card {
+    flex: 1 1 100%;
+    max-width: 100%;
+    padding: 1.15rem;
   }
 
-  /* Filter buttons wrapper wrap */
-  div[style*="display: flex"][style*="justifyContent: center"] {
-    flex-wrap: wrap;
-    gap: 0.5rem !important;
+  .tutorial-steps-body {
+    padding: 0.9rem 1rem 1.1rem 1.35rem;
   }
 
-  .btn {
-    font-size: 0.85rem;
+  .games-tab-bar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
   }
-}
 
-/* ==========================================================================
-   STICKY MOBILE CONVERSION BAR & FLOATING WIDGETS
-   ========================================================================== */
-@media (max-width: 768px) {
-  .sticky-mobile-cta-bar {
-    display: flex !important;
+  .games-tab-bar .btn {
+    width: 100%;
+    padding: 0.65rem 0.6rem !important;
+    font-size: 0.84rem !important;
+    justify-content: center;
+  }
+
+  .games-tab-bar .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .game-board-card {
+    padding: 1.25rem;
+  }
+
+  .memory-card-btn {
+    height: 64px;
+    font-size: 1.45rem;
+  }
+
+  /* Forms mobile layout */
+  .form-group {
+    margin-bottom: 1.15rem;
+  }
+
+  .form-control {
+    font-size: 16px !important; /* Prevents iOS zoom */
+    padding: 0.72rem 0.9rem;
+  }
+
+  .btn-mobile-full {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .floating-whatsapp-container {
-    bottom: 76px !important;
-    right: 16px !important;
+    bottom: 16px !important;
+    right: 14px !important;
   }
 
-  body {
-    padding-bottom: 60px;
+  .floating-whatsapp-btn {
+    width: 50px !important;
+    height: 50px !important;
+  }
+}
+
+/* Small Smartphone Viewports (under 480px) */
+@media (max-width: 480px) {
+  :root {
+    --header-height: 60px;
+  }
+
+  .navbar-container {
+    gap: 0.5rem;
+  }
+
+  .navbar-logo-img {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 7px !important;
+  }
+
+  .navbar-brand-title {
+    font-size: 0.98rem !important;
+  }
+
+  .navbar-brand-sub {
+    font-size: 0.62rem !important;
+  }
+
+  .nav-cta-btn {
+    padding: 0.44rem 0.72rem !important;
+    font-size: 0.8rem !important;
+    gap: 0.35rem !important;
+  }
+
+  .mobile-menu-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  h1 {
+    font-size: 1.85rem;
+    line-height: 1.2;
+  }
+  h2 {
+    font-size: 1.45rem;
+    line-height: 1.25;
+  }
+  h3 {
+    font-size: 1.15rem;
+  }
+
+  .container {
+    padding-left: 0.95rem;
+    padding-right: 0.95rem;
+  }
+
+  .section {
+    padding-top: 2.25rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .pdf-preview-frame {
+    height: 350px;
+  }
+
+  .memory-grid {
+    gap: 0.45rem;
+  }
+
+  .memory-card-btn {
+    height: 58px;
+    font-size: 1.35rem;
+  }
+
+  .spelling-scrambled {
+    font-size: 1.35rem !important;
+    letter-spacing: 0.12em !important;
+  }
+
+  .math-prompt {
+    font-size: 2rem !important;
+  }
+
+  .inline-game-form {
+    flex-direction: column;
+  }
+
+  .inline-game-form .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar-brand-sub {
+    display: none;
   }
 }
 
 /* ==========================================================================
-   BLOG & DIRECTIVES PORTAL MOBILE OPTIMIZATIONS
+   BLOG PORTAL MOBILE OPTIMIZATIONS
    ========================================================================== */
 .blog-spotlight-grid {
   display: grid;
@@ -267,17 +361,17 @@
 
   .blog-article-header-card,
   .blog-article-body-card {
-    padding: 1.5rem 1.25rem !important;
-    border-radius: 14px !important;
+    padding: 1.25rem 1rem !important;
+    border-radius: 12px !important;
   }
 
   .blog-cta-card {
-    padding: 1.75rem 1.25rem !important;
-    border-radius: 16px !important;
+    padding: 1.5rem 1.15rem !important;
+    border-radius: 14px !important;
   }
 
   .blog-verification-box {
-    padding: 1.25rem 1.1rem !important;
+    padding: 1.1rem 1rem !important;
     flex-direction: column !important;
     align-items: stretch !important;
   }
@@ -288,10 +382,10 @@
   }
 
   .blog-share-bar {
-    padding: 1.25rem 1.1rem !important;
+    padding: 1.1rem 1rem !important;
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 1rem !important;
+    gap: 0.85rem !important;
   }
 
   .blog-share-bar > div:last-child {
@@ -319,7 +413,7 @@
 
 @media (max-width: 480px) {
   .blog-spotlight-card {
-    padding: 1.5rem 1.25rem !important;
+    padding: 1.25rem 1rem !important;
   }
 
   .blog-category-pills {
@@ -333,5 +427,3 @@
     flex-shrink: 0;
   }
 }
-
-

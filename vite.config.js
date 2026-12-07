@@ -11,10 +11,12 @@ export default defineConfig({
     open: false,
   },
   resolve: {
+    extensions: ['.mjs', '.js', '.jsx', '.ts', '.tsx', '.json'],
     alias: {
-      'react-router-dom': path.resolve(import.meta.dirname, './src/shims/react-router-dom.jsx'),
       'framer-motion': path.resolve(import.meta.dirname, './src/shims/framer-motion.jsx'),
-      'lucide-react': path.resolve(import.meta.dirname, './src/shims/lucide-react.jsx'),
+      'motion/react': path.resolve(import.meta.dirname, './src/shims/framer-motion.jsx'),
+      'motion': path.resolve(import.meta.dirname, './src/shims/framer-motion.jsx'),
+      'canvas-confetti': path.resolve(import.meta.dirname, './src/shims/canvas-confetti.js'),
     },
   },
 });

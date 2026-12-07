@@ -3,49 +3,70 @@ import SEO from '../../components/SEO';
 
 export default function TermsOfService() {
   return (
-    <div style={{ padding: '8rem 0 5rem 0' }}>
+    <section className="section" style={{ paddingTop: '3.5rem', paddingBottom: '4.5rem' }}>
       <SEO pageKey="terms" />
       <div className="container" style={{ maxWidth: '800px' }}>
-        <h1 style={{ marginBottom: '1.5rem', fontSize: '2.5rem' }}>Terms of Service</h1>
-        <p className="text-muted" style={{ marginBottom: '2rem' }}>Last updated: August 4, 2026</p>
-        
-        <div className="card animate-slide-up" style={{ padding: '2.5rem', lineHeight: '1.7' }}>
-          <h3>1. Terms Acceptance</h3>
+        <h1 style={{ marginBottom: '0.5rem' }}>Terms of Service</h1>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', fontSize: '0.92rem' }}>
+          Last updated: December 7, 2026
+        </p>
+
+        <div style={{ border: '1px solid var(--border-light)', borderRadius: '10px', padding: '2rem', backgroundColor: '#ffffff', lineHeight: 1.75 }}>
+          <h3>1. Acceptance of Terms</h3>
           <p>
-            By registering a school account and accessing Labour Edu App Standard or Enterprise editions, 
-            you represent that you are an authorized representative (Proprietor, Headteacher, or IT director) 
-            of the educational institution and agree to bound by these terms.
+            By accessing the Labour Edu website, registering a school account, or using our report card
+            generation software, educational blog, or games, you agree to these Terms of Service. If
+            you register on behalf of a school, you confirm that you are an authorized representative
+            such as a Headteacher, Proprietor, or Academic Coordinator.
           </p>
 
-          <h3 style={{ marginTop: '2rem' }}>2. Account and Security Responsibility</h3>
+          <h3 style={{ marginTop: '1.75rem' }}>2. Use of the Report Card System</h3>
           <p>
-            School administrators are responsible for managing teacher and accountant permissions under 
-            their portal shell. You must protect access tokens and passwords and immediately alert 
-            Labour Edu App of any security breach.
+            Labour Edu provides software tools for setting up classes, subjects, teachers, and
+            learners, recording assessment scores, and generating terminal report cards. School
+            administrators are responsible for verifying the accuracy of entered scores and managing
+            their staff login credentials securely.
           </p>
 
-          <h3 style={{ marginTop: '2rem' }}>3. Financial and Wallet Operations</h3>
+          <h3 style={{ marginTop: '1.75rem' }}>3. Website Content, Blog &amp; Educational Games</h3>
           <p>
-            Labour Edu App facilitates digital billing, mobile money disbursements, and cash reconciliation. 
-            All fee withdrawals are governed by our third-party banking settlement partnerships and bank 
-            clearance hours in Ghana.
+            Articles published on our blog and our browser-based educational games are provided for
+            general educational and informational purposes. While we take care to align our guides with
+            current Ghana Education Service (GES) practices, schools should always verify official
+            circulars directly with GES or their District Education Directorate.
           </p>
 
-          <h3 style={{ marginTop: '2rem' }}>4. Service Availability & Offline Guarantee</h3>
+          <h3 style={{ marginTop: '1.75rem' }}>4. Advertising</h3>
           <p>
-            We strive to provide 99.9% cloud uptime. Our offline-first sync engine allows school registers and 
-            academic entries to continue locally without internet connection; cloud updates occur instantly 
-            upon establishing a stable DNS connection.
+            To support the free educational resources and games on this website, we may display
+            third-party advertisements through Google AdSense. Advertisements are clearly distinguished
+            from editorial content, and Labour Edu is not responsible for the content of external
+            advertiser websites.
           </p>
 
-          <h3 style={{ marginTop: '2rem' }}>5. Term Termination</h3>
+          <h3 style={{ marginTop: '1.75rem' }}>5. Referral &amp; Agent Program</h3>
           <p>
-            Institutions may cancel their software subscription at any time with a 30-day notice. Upon cancellation, 
-            school administrators will be provided with a complete SQL database export or CSV sheets containing 
-            all historic student and grade dossiers.
+            Registered agents participating in the Labour Edu Referral Program through the official
+            Agent Portal are eligible for a 50% commission on each referred school upon completion of
+            that school&apos;s first verified paid subscription. Fraudulent, duplicate, or
+            self-referred accounts are disqualified.
+          </p>
+
+          <h3 style={{ marginTop: '1.75rem' }}>6. Support &amp; Availability</h3>
+          <p>
+            We provide remote assistance via WhatsApp and online tutorials during standard working
+            hours (Monday – Friday, 8:00 AM – 5:00 PM GMT). We strive to keep our website and services
+            available at all times, though temporary maintenance interruptions may occasionally occur.
+          </p>
+
+          <h3 style={{ marginTop: '1.75rem' }}>7. Contact Information</h3>
+          <p style={{ marginBottom: 0 }}>
+            Questions about these terms may be sent to{' '}
+            <a href="mailto:labourgroupofcompanies@gmail.com">labourgroupofcompanies@gmail.com</a> or
+            via WhatsApp at +233 (0) 24 566 0622.
           </p>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

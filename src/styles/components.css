@@ -377,3 +377,144 @@
   display: block;
 }
 
+/* ==========================================================================
+   GAMES QUESTION & ANSWER CARDS
+   ========================================================================== */
+.quiz-question-card {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 2px solid #cbd5e1;
+  border-top: 5px solid #1d4ed8;
+  border-radius: 16px;
+  padding: 1.5rem 1.4rem;
+  margin-bottom: 1.15rem;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.quiz-question-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  margin-bottom: 0.75rem;
+}
+
+.quiz-option-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #e2e8f0;
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.12s ease;
+}
+
+.quiz-option-card:hover:not(:disabled) {
+  border-color: #3b82f6;
+  background-color: #f8fbff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #bfdbfe;
+}
+
+.quiz-option-card:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #bfdbfe;
+}
+
+.quiz-option-card:disabled {
+  cursor: default;
+}
+
+.quiz-option-card.is-correct {
+  border-color: #16a34a;
+  background-color: #f0fdf4;
+  box-shadow: 0 3px 0 #86efac;
+}
+
+.quiz-option-card.is-wrong {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+  box-shadow: 0 3px 0 #fca5a5;
+}
+
+.quiz-option-card.is-dimmed {
+  opacity: 0.6;
+}
+
+.quiz-option-letter {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.math-equation-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 2px solid #cbd5e1;
+  border-top: 5px solid #15803d;
+  border-radius: 16px;
+  padding: 1.65rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.math-equation-card.is-right {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.math-equation-card.is-wrong {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.math-choice-btn {
+  height: 78px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background-color: #ffffff;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 4px 0 #cbd5e1;
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.12s ease;
+}
+
+.math-choice-btn:hover {
+  border-color: #16a34a;
+  background-color: #f0fdf4;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #86efac;
+}
+
+.math-choice-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #86efac;
+}
+

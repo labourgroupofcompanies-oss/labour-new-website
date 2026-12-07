@@ -6,7 +6,7 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  background-color: var(--bg-light);
+  background-color: var(--white);
   scroll-behavior: smooth;
   overflow-x: hidden;
 }
@@ -21,22 +21,25 @@ main {
   flex: 1 0 auto;
 }
 
-/* Container limits */
 .container {
   width: 100%;
   max-width: var(--max-width);
   margin-left: auto;
   margin-right: auto;
-  padding-left: 2rem;
-  padding-right: 2rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }
 
-/* More generous padding for elements to breathe */
 .section {
-  padding-top: 8rem;
-  padding-bottom: 8rem;
+  padding-top: 4.5rem;
+  padding-bottom: 4.5rem;
   position: relative;
-  overflow: hidden;
+}
+
+.section-muted {
+  background-color: var(--bg-light);
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .section-dark {
@@ -55,10 +58,9 @@ main {
   color: var(--text-light);
 }
 
-/* Larger Grid gaps to avoid crowded rows */
 .grid {
   display: grid;
-  gap: 3rem;
+  gap: 1.75rem;
 }
 
 .grid-2 {
@@ -103,25 +105,24 @@ main {
   text-align: right;
 }
 
-/* Section Header spacing */
 .section-header {
-  max-width: 700px;
+  max-width: 680px;
   margin-left: auto;
   margin-right: auto;
-  margin-bottom: 5.5rem;
+  margin-bottom: 3rem;
   text-align: center;
 }
 
 .section-header h2 {
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .section-header p {
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   line-height: 1.65;
+  margin-bottom: 0;
 }
 
-/* Card grids styling */
 .card-wrapper {
   display: flex;
   flex-direction: column;
