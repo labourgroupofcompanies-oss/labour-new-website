@@ -1,0 +1,35 @@
+{
+  "id": "/games",
+  "name": "Labour Edu Games",
+  "short_name": "Labour Games",
+  "description": "Fun AI Quiz, Math, Spelling, and Competition learning games for students in Ghana.",
+  "start_url": "/games?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "categories": ["education", "games", "kids"],
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play Games Hub",
+      "short_name": "Games",
+      "url": "/games",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

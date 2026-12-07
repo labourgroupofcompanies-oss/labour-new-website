@@ -39,6 +39,7 @@ import SEO from '../components/SEO';
 import AdSlot from '../components/AdSlot';
 import CompetitionZone from '../components/CompetitionZone';
 import QuestionVisual from '../components/QuestionVisual';
+import InstallGamesAppBanner from '../components/InstallGamesAppBanner';
 import {
   CorrectReactionBanner,
   GrandRewardCard,
@@ -1642,6 +1643,8 @@ export default function Games() {
       <div className="container" style={{ maxWidth: '880px', paddingTop: '1.5rem' }}>
         {activeGame === null ? (
           <div>
+            <InstallGamesAppBanner />
+
             <div style={{ marginBottom: '1.25rem' }}>
               <h1 style={{ fontSize: '1.75rem', marginBottom: '0.2rem' }}>Tap a Game to Play</h1>
               <p style={{ margin: 0, fontSize: '0.92rem' }}>
