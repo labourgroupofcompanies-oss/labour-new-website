@@ -103,6 +103,47 @@
   box-shadow: var(--shadow-xl);
 }
 
+@keyframes meteorArenaShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.meteor-arena-shake {
+  animation: meteorArenaShake 0.36s ease-in-out;
+}
+
+@keyframes meteorFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -145%) scale(0.95);
+  }
+}
+
+.meteor-float-up {
+  animation: meteorFloatUp 0.85s ease-out forwards;
+}
+
 /* Accessibility Standard: Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
   * {

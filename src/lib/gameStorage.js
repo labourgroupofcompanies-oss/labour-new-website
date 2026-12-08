@@ -37,13 +37,61 @@ export function getLevelInfo(xp) {
   };
 }
 
+export const AVATARS = [
+  { id: 'cadet', name: 'Star Cadet', emoji: '🧑‍🚀', cost: 0, bg: '#dbeafe', border: '#93c5fd', title: 'Starter Hero', perkShort: '+5% XP Boost', xpMult: 1.05, coinMult: 1.0 },
+  { id: 'scholar', name: 'Kente Scholar', emoji: '🎓', cost: 60, bg: '#fef3c7', border: '#fcd34d', title: 'Honour Student', perkShort: '+15% Bonus XP', xpMult: 1.15, coinMult: 1.0 },
+  { id: 'eagle', name: 'Black Star Eagle', emoji: '🦅', cost: 120, bg: '#dcfce7', border: '#86efac', title: 'Sky Champion', perkShort: '+1 Dash Shield', xpMult: 1.05, coinMult: 1.05, extraDashShield: 1 },
+  { id: 'scientist', name: 'Lab Alchemist', emoji: '🧬', cost: 180, bg: '#cffafe', border: '#67e8f9', title: 'Science Whiz', perkShort: '+25 HP MR. RAY Heal', xpMult: 1.05, coinMult: 1.05, extraTutorHeal: 10 },
+  { id: 'rocket', name: 'Accra Rocket', emoji: '🚀', cost: 260, bg: '#ffedd5', border: '#fdba74', title: 'Speed Legend', perkShort: '+1 Meteor Freeze', xpMult: 1.1, coinMult: 1.05, extraMeteorFreeze: 1 },
+  { id: 'cyber', name: 'Cyber Guardian', emoji: '🤖', cost: 350, bg: '#ede9fe', border: '#c4b5fd', title: 'ICT Master', perkShort: '+1 Spell Magnet', xpMult: 1.1, coinMult: 1.1, extraSpellMagnet: 1 },
+  { id: 'lion', name: 'Golden Lion', emoji: '🦁', cost: 480, bg: '#fee2e2', border: '#fca5a5', title: 'Boss Slayer', perkShort: '+10 Boss Crit Bonus', xpMult: 1.15, coinMult: 1.1, extraBossCrit: 10 },
+  { id: 'crown', name: 'Grand Master', emoji: '👑', cost: 650, bg: '#fef9c3', border: '#eab308', title: 'GES Legend', perkShort: '+25% XP & Coins', xpMult: 1.25, coinMult: 1.25 },
+];
+
+export function getAvatarById(avatarId) {
+  return AVATARS.find((a) => a.id === avatarId) || AVATARS[0];
+}
+
+export const GAME_SPEEDS = [
+  { id: 'slow', label: 'Slow', mult: 0.65 },
+  { id: 'normal', label: 'Normal', mult: 1.0 },
+  { id: 'fast', label: 'Fast', mult: 1.45 },
+];
+
+export function getSpeedMultiplier(speedId) {
+  const found = GAME_SPEEDS.find((s) => s.id === speedId);
+  return found ? found.mult : 1.0;
+}
+
+export function getNextSpeedId(speedId) {
+  const idx = GAME_SPEEDS.findIndex((s) => s.id === speedId);
+  return GAME_SPEEDS[(idx + 1) % GAME_SPEEDS.length].id;
+}
+
+export function makePlayerIdFromName(rawName) {
+  const clean = String(rawName || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  return clean || 'STUDENT';
+}
+
 export function loadProfile() {
   const fallback = {
+    saveCode: 'STUDENT',
+    onboarded: false,
     name: 'Student',
     schoolClass: 'JHS 1',
+    gameSpeed: 'normal',
     groupCode: 'EAGLES',
     groupName: 'Red House – Eagles',
     xp: 0,
+    coins: 40,
+    avatarId: 'cadet',
+    unlockedAvatars: ['cadet'],
+    highScores: {},
     roundsPlayed: 0,
     totalCorrect: 0,
     totalAnswered: 0,
@@ -54,11 +102,68 @@ export function loadProfile() {
 
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
-    if (!raw) return fallback;
-    return { ...fallback, ...JSON.parse(raw) };
+    if (!raw) {
+      saveProfile(fallback);
+      return fallback;
+    }
+    const merged = { ...fallback, ...JSON.parse(raw) };
+    merged.saveCode = makePlayerIdFromName(merged.name || 'Student');
+    if ((Number(merged.roundsPlayed) || 0) > 0) {
+      merged.onboarded = true;
+    }
+    if (String(merged.schoolClass || '').toUpperCase().startsWith('KG')) {
+      merged.schoolClass = 'Basic 1';
+    }
+    if (!Array.isArray(merged.unlockedAvatars) || merged.unlockedAvatars.length === 0) {
+      merged.unlockedAvatars = ['cadet'];
+    }
+    if (!merged.highScores || typeof merged.highScores !== 'object') {
+      merged.highScores = {};
+    }
+    return merged;
   } catch {
     return fallback;
   }
+}
+
+export function unlockOrEquipAvatar(avatarId) {
+  const target = AVATARS.find((a) => a.id === avatarId);
+  if (!target) return null;
+  const profile = loadProfile();
+  const owned = Array.isArray(profile.unlockedAvatars) ? profile.unlockedAvatars : ['cadet'];
+
+  if (owned.includes(avatarId)) {
+    const equipped = saveProfile({ ...profile, avatarId });
+    syncPlayerToSupabase(equipped);
+    return { ok: true, action: 'equipped', profile: equipped };
+  }
+  const currentCoins = Number(profile.coins) || 0;
+  if (currentCoins < target.cost) {
+    return { ok: false, reason: `Need ${target.cost - currentCoins} more coins` };
+  }
+  const updated = saveProfile({
+    ...profile,
+    coins: currentCoins - target.cost,
+    avatarId,
+    unlockedAvatars: [...owned, avatarId],
+  });
+  syncPlayerToSupabase(updated);
+  return { ok: true, action: 'unlocked', profile: updated };
+}
+
+export function spendCoins(amount) {
+  const cost = Math.max(0, Number(amount) || 0);
+  const profile = loadProfile();
+  const currentCoins = Number(profile.coins) || 0;
+  if (currentCoins < cost) {
+    return { ok: false, reason: `Need ${cost - currentCoins} more coins` };
+  }
+  const updated = saveProfile({
+    ...profile,
+    coins: currentCoins - cost,
+  });
+  syncPlayerToSupabase(updated);
+  return { ok: true, profile: updated };
 }
 
 export function saveProfile(profile) {
@@ -146,7 +251,7 @@ export async function pushGroupScoreToSupabase(group) {
  * Records points earned from any game, updates daily streak, personal XP,
  * and adds points directly to the learner's active competition group.
  */
-export function recordGamePoints({ xpEarned, correct = 0, answered = 0, isDaily = false }) {
+export function recordGamePoints({ xpEarned, correct = 0, answered = 0, isDaily = false, gameKey = '' }) {
   const profile = loadProfile();
   const today = new Date().toISOString().slice(0, 10);
 
@@ -163,9 +268,19 @@ export function recordGamePoints({ xpEarned, correct = 0, answered = 0, isDaily 
     }
   }
 
+  const activeAvatar = getAvatarById(profile.avatarId);
+  const finalXp = Math.round((xpEarned || 0) * (activeAvatar.xpMult || 1));
+  const coinsEarned = Math.max(5, Math.round(finalXp * 0.6 * (activeAvatar.coinMult || 1)));
+  const nextHighScores = { ...(profile.highScores || {}) };
+  if (gameKey && finalXp > (nextHighScores[gameKey] || 0)) {
+    nextHighScores[gameKey] = finalXp;
+  }
+
   const updatedProfile = saveProfile({
     ...profile,
-    xp: (profile.xp || 0) + xpEarned,
+    xp: (profile.xp || 0) + finalXp,
+    coins: (Number(profile.coins) || 0) + coinsEarned,
+    highScores: nextHighScores,
     roundsPlayed: (profile.roundsPlayed || 0) + 1,
     totalCorrect: (profile.totalCorrect || 0) + correct,
     totalAnswered: (profile.totalAnswered || 0) + answered,
@@ -173,6 +288,10 @@ export function recordGamePoints({ xpEarned, correct = 0, answered = 0, isDaily 
     lastPlayedDate: today,
     lastDailyDate: isDaily ? today : profile.lastDailyDate,
   });
+
+  // Automatically advance today's Daily Quests & back up player profile to Supabase
+  updateDailyQuestsOnRound({ correct, gameKey });
+  syncPlayerToSupabase(updatedProfile);
 
   // Add earned XP to the learner's group score
   const groups = loadGroups();
@@ -702,4 +821,236 @@ export function markWeakSpotMastered(questionText) {
     // ignore
   }
   return next;
+}
+
+/* ============================================================================
+   DAILY QUESTS & GOLDEN TREASURE CHEST STORAGE
+   ============================================================================ */
+const DAILY_QUESTS_KEY = 'labour_game_daily_quests_v1';
+
+export const DAILY_QUEST_DEFS = [
+  { id: 'play_2', title: 'Play 2 Game Rounds', target: 2, rewardCoins: 30, rewardXp: 25, metric: 'rounds' },
+  { id: 'correct_6', title: 'Score 6 Right Answers', target: 6, rewardCoins: 35, rewardXp: 30, metric: 'correct' },
+  { id: 'arcade_1', title: 'Complete an Arcade Mission', target: 1, rewardCoins: 30, rewardXp: 25, metric: 'arcade' },
+];
+
+export function loadDailyQuests() {
+  const today = new Date().toISOString().slice(0, 10);
+  const fresh = {
+    dateKey: today,
+    progress: { rounds: 0, correct: 0, arcade: 0 },
+    claimed: [],
+    chestClaimed: false,
+  };
+  try {
+    const raw = localStorage.getItem(DAILY_QUESTS_KEY);
+    if (!raw) return fresh;
+    const parsed = JSON.parse(raw);
+    if (parsed?.dateKey !== today) return fresh;
+    return {
+      ...fresh,
+      ...parsed,
+      progress: { ...fresh.progress, ...(parsed.progress || {}) },
+      claimed: Array.isArray(parsed.claimed) ? parsed.claimed : [],
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+function saveDailyQuests(state) {
+  try {
+    localStorage.setItem(DAILY_QUESTS_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+  return state;
+}
+
+export function updateDailyQuestsOnRound({ correct = 0, gameKey = '' }) {
+  const state = loadDailyQuests();
+  const isArcade = ['math', 'runner', 'spelling', 'match'].includes(gameKey);
+  const next = {
+    ...state,
+    progress: {
+      rounds: (state.progress.rounds || 0) + 1,
+      correct: (state.progress.correct || 0) + Math.max(0, Number(correct) || 0),
+      arcade: (state.progress.arcade || 0) + (isArcade ? 1 : 0),
+    },
+  };
+  return saveDailyQuests(next);
+}
+
+export function claimDailyQuest(questId) {
+  const def = DAILY_QUEST_DEFS.find((q) => q.id === questId);
+  if (!def) return null;
+  const state = loadDailyQuests();
+  if (state.claimed.includes(questId)) return null;
+  if ((state.progress[def.metric] || 0) < def.target) return null;
+
+  const nextQuests = saveDailyQuests({
+    ...state,
+    claimed: [...state.claimed, questId],
+  });
+  const profile = loadProfile();
+  const nextProfile = saveProfile({
+    ...profile,
+    coins: (Number(profile.coins) || 0) + def.rewardCoins,
+    xp: (Number(profile.xp) || 0) + def.rewardXp,
+  });
+  return { quests: nextQuests, profile: nextProfile, def };
+}
+
+export function claimDailyChest() {
+  const state = loadDailyQuests();
+  if (state.chestClaimed) return null;
+  const allClaimed = DAILY_QUEST_DEFS.every((q) => state.claimed.includes(q.id));
+  if (!allClaimed) return null;
+
+  const nextQuests = saveDailyQuests({
+    ...state,
+    chestClaimed: true,
+  });
+  const profile = loadProfile();
+  const nextProfile = saveProfile({
+    ...profile,
+    coins: (Number(profile.coins) || 0) + 100,
+    xp: (Number(profile.xp) || 0) + 75,
+  });
+  return { quests: nextQuests, profile: nextProfile };
+}
+
+/* ============================================================================
+   PLAYER SAVE CODE CLOUD SYNC (Supabase `game_players` table)
+   ============================================================================ */
+export async function syncPlayerToSupabase(profileInput) {
+  const profile = profileInput || loadProfile();
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return { ok: false, reason: 'Cloud sync not configured' };
+  }
+  const cleanCode = makePlayerIdFromName(profile.name || profile.saveCode);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/game_players?on_conflict=save_code`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        save_code: cleanCode,
+        name: profile.name || 'Student',
+        school_class: profile.schoolClass || 'JHS 1',
+        game_speed: profile.gameSpeed || 'normal',
+        xp: Number(profile.xp) || 0,
+        coins: Number(profile.coins) || 0,
+        avatar_id: profile.avatarId || 'cadet',
+        unlocked_avatars: Array.isArray(profile.unlockedAvatars) ? profile.unlockedAvatars : ['cadet'],
+        high_scores: profile.highScores || {},
+        streak: Number(profile.streak) || 1,
+        rounds_played: Number(profile.roundsPlayed) || 0,
+        total_correct: Number(profile.totalCorrect) || 0,
+        total_answered: Number(profile.totalAnswered) || 0,
+        group_code: profile.groupCode || 'EAGLES',
+        group_name: profile.groupName || 'Red House – Eagles',
+        last_played_date: profile.lastPlayedDate || '',
+        last_daily_date: profile.lastDailyDate || '',
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, reason: 'Could not reach cloud save table yet.' };
+    }
+    return { ok: true, saveCode: cleanCode };
+  } catch {
+    return { ok: false, reason: 'Offline — progress is safely stored on this device.' };
+  }
+}
+
+export async function restorePlayerFromSupabase(rawName) {
+  const cleanCode = makePlayerIdFromName(rawName);
+  if (!cleanCode || cleanCode === 'STUDENT') {
+    return { ok: false, reason: 'Enter your name to load your progress.' };
+  }
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return { ok: false, reason: 'Cloud sync is not configured.' };
+  }
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/game_players?save_code=eq.${encodeURIComponent(cleanCode)}&select=*&limit=1`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (!res.ok) {
+      return { ok: false, reason: 'Could not reach cloud server.' };
+    }
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { ok: false, notFound: true, reason: `No saved profile found for "${rawName}".` };
+    }
+    const r = rows[0];
+    const restored = saveProfile({
+      saveCode: r.save_code,
+      onboarded: true,
+      name: r.name || rawName.trim(),
+      schoolClass: r.school_class || 'JHS 1',
+      gameSpeed: r.game_speed || 'normal',
+      xp: Number(r.xp) || 0,
+      coins: Number(r.coins) || 0,
+      avatarId: r.avatar_id || 'cadet',
+      unlockedAvatars: Array.isArray(r.unlocked_avatars) && r.unlocked_avatars.length > 0 ? r.unlocked_avatars : ['cadet'],
+      highScores: r.high_scores && typeof r.high_scores === 'object' ? r.high_scores : {},
+      streak: Number(r.streak) || 1,
+      roundsPlayed: Number(r.rounds_played) || 0,
+      totalCorrect: Number(r.total_correct) || 0,
+      totalAnswered: Number(r.total_answered) || 0,
+      groupCode: r.group_code || 'EAGLES',
+      groupName: r.group_name || 'Red House – Eagles',
+      lastPlayedDate: r.last_played_date || '',
+      lastDailyDate: r.last_daily_date || '',
+    });
+    return { ok: true, restored: true, profile: restored };
+  } catch {
+    return { ok: false, reason: 'Offline — using local device storage.' };
+  }
+}
+
+/**
+ * Zero-stress Name + Class login/onboarding:
+ * If this player's name already exists in Supabase, restores all their Coins, XP & Avatars;
+ * otherwise creates a new profile under their name and saves it to the cloud!
+ */
+export async function signInOrCreateByName(rawName, schoolClass = 'JHS 1') {
+  const cleanName = String(rawName || '').trim() || 'Student';
+  const playerId = makePlayerIdFromName(cleanName);
+
+  // 1. Check if this player already has cloud progress under their name
+  const cloudRes = await restorePlayerFromSupabase(cleanName);
+  if (cloudRes.ok && cloudRes.profile) {
+    const merged = saveProfile({
+      ...cloudRes.profile,
+      name: cleanName,
+      schoolClass: schoolClass || cloudRes.profile.schoolClass || 'JHS 1',
+      onboarded: true,
+    });
+    syncPlayerToSupabase(merged);
+    return { ok: true, restored: true, profile: merged };
+  }
+
+  // 2. Otherwise start a new player profile with their Name as their unique ID
+  const existing = loadProfile();
+  const created = saveProfile({
+    ...existing,
+    saveCode: playerId,
+    name: cleanName,
+    schoolClass: schoolClass || existing.schoolClass || 'JHS 1',
+    onboarded: true,
+  });
+  syncPlayerToSupabase(created);
+  return { ok: true, restored: false, profile: created };
 }

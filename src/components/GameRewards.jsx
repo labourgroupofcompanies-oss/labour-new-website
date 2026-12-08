@@ -4,13 +4,11 @@ import {
   Sparkles,
   Flame,
   Star,
-  Trophy,
-  Crown,
-  Award,
   Zap,
   PartyPopper,
   CheckCircle2,
 } from 'lucide-react';
+import { loadProfile, getAvatarById } from '../lib/gameStorage';
 
 const FESTIVE_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#f97316'];
 const GOLD_COLORS = ['#fbbf24', '#f59e0b', '#fde047', '#facc15', '#ffffff'];
@@ -304,6 +302,7 @@ export function CorrectReactionBanner({
 export function GrandRewardCard({
   learnerName = 'Champion',
   groupName = 'your team',
+  avatarId = '',
   correct = 0,
   total = 5,
   bestStreak = 0,
@@ -318,38 +317,31 @@ export function GrandRewardCard({
   const isPerfect = total > 0 && correct >= total;
   const isGreat = ratio >= 0.6;
   const stars = isPerfect ? 3 : isGreat ? 2 : 1;
+  const activeAvatar = getAvatarById(avatarId || loadProfile().avatarId);
 
   const tierConfig = isPerfect
     ? {
         badgeTitle: 'GRAND CHAMPION!',
         defaultSub: `Flawless set, ${learnerName}! Every single answer was spot on!`,
-        Icon: Crown,
         gradient: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 45%, #ffedd5 100%)',
         border: '#f59e0b',
-        iconBg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
         titleColor: '#92400e',
       }
     : isGreat
       ? {
           badgeTitle: 'SUPERSTAR FINISH!',
           defaultSub: `Awesome work, ${learnerName}! You crushed this set!`,
-          Icon: Trophy,
           gradient: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #e0e7ff 100%)',
           border: '#3b82f6',
-          iconBg: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
           titleColor: '#1e3a8a',
         }
       : {
           badgeTitle: 'SET COMPLETE!',
           defaultSub: `Way to stick with it, ${learnerName}! Every round makes you stronger!`,
-          Icon: Award,
           gradient: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #ccfbf1 100%)',
           border: '#10b981',
-          iconBg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
           titleColor: '#065f46',
         };
-
-  const HeroIcon = tierConfig.Icon;
 
   useEffect(() => {
     const cancel = triggerGrandCelebration(isPerfect);
@@ -393,7 +385,7 @@ export function GrandRewardCard({
           <PartyPopper size={14} /> {tierConfig.badgeTitle}
         </div>
 
-        {/* Clickable animated trophy/crown — kids can tap it to pop more confetti! */}
+        {/* Clickable animated Player Avatar hero — tap to pop more confetti! */}
         <div style={{ marginBottom: '0.8rem' }}>
           <button
             type="button"
@@ -402,20 +394,21 @@ export function GrandRewardCard({
             aria-label="Celebrate with more confetti"
             className="grand-trophy-hero"
             style={{
-              width: '86px',
-              height: '86px',
+              width: '88px',
+              height: '88px',
               borderRadius: '24px',
-              border: '3px solid rgba(255, 255, 255, 0.9)',
-              background: tierConfig.iconBg,
-              color: '#ffffff',
+              border: `3.5px solid ${activeAvatar.border}`,
+              background: activeAvatar.bg,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              fontSize: '3rem',
+              lineHeight: 1,
               cursor: 'pointer',
               boxShadow: '0 10px 24px rgba(15, 23, 42, 0.2)',
             }}
           >
-            <HeroIcon size={44} />
+            <span aria-hidden="true">{activeAvatar.emoji}</span>
           </button>
         </div>
 

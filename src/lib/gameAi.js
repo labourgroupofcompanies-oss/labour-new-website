@@ -9,8 +9,9 @@ const GROQ_MODEL = import.meta.env.VITE_GROQ_MODEL || 'openai/gpt-oss-20b';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://qyavwtumduldesrajvzm.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_etvCCbykjKm4I7qRFF8hIw_OJ_fk70d';
 const SEEN_QUESTIONS_KEY = 'labour_ai_seen_questions_v1';
-const DAILY_CACHE_KEY = 'labour_ai_daily_cache_v1';
 const SEEN_WORDS_KEY = 'labour_ai_seen_words_v1';
+const SEEN_MATH_KEY = 'labour_ai_seen_math_v1';
+const SEEN_PAIRS_KEY = 'labour_ai_seen_pairs_v1';
 
 function getSeenList(key) {
   try {
@@ -147,8 +148,6 @@ async function saveQuestionsToSupabaseBank(topicKey, classRange, questions) {
 }
 
 export const LEARNER_CLASSES = [
-  'KG 1',
-  'KG 2',
   'Basic 1',
   'Basic 2',
   'Basic 3',
@@ -163,22 +162,81 @@ export const LEARNER_CLASSES = [
   'SHS 3',
 ];
 
-export const EARLY_GRADE_CLASSES = ['KG 1', 'KG 2', 'Basic 1', 'Basic 2', 'Basic 3'];
+export const EARLY_GRADE_CLASSES = ['Basic 1', 'Basic 2', 'Basic 3'];
 
 export function isEarlyGrade(schoolClass) {
   return EARLY_GRADE_CLASSES.includes(String(schoolClass || '').trim());
 }
 
+/**
+ * Ghana Education Service (GES) / NaCCA Syllabus mapping by class band and subject.
+ * Used both in AI prompts and in-game syllabus badges/generators.
+ */
+export const GHANA_SYLLABUS_MAP = {
+  lowerPrimary: {
+    bandLabel: 'NaCCA Lower Primary (Basic 1–3)',
+    math: 'Number & Numeration (place value up to 1,000), addition & subtraction, basic multiplication (2×–5×), halves & quarters, 2D shapes, telling time, and Ghana Cedis/Pesewas',
+    science: 'Living & non-living things, parts of plants & human body, personal hygiene, sources of water, weather, and basic light/sound',
+    english: 'Phonics & word families, naming words (nouns), action words (verbs), describing words (adjectives), simple present/past tense, and punctuation',
+    ghana: 'Our World Our People (OWOP): family & community, Ghana flag & national symbols, festivals, basic hygiene & road safety',
+    ict: 'Parts of a computer (monitor, keyboard, mouse, system unit) and everyday technology tools at home and school',
+    bece: 'Lower Primary GES mixed revision across Numeracy, Science, English, OWOP, and Computing basics',
+  },
+  upperPrimary: {
+    bandLabel: 'NaCCA Upper Primary (Basic 4–6)',
+    math: 'Multi-digit operations, factors/multiples (LCM & HCF), fractions/decimals/percentages, perimeter & area, angles, ratios, and simple averages',
+    science: 'Human body systems (digestive, respiratory, circulatory), ecosystems, states of matter, mixtures, simple electric circuits, forces & solar system',
+    english: 'Parts of speech, subject-verb agreement, verb tenses, synonyms & antonyms, idioms, and sentence construction',
+    ghana: 'Our World Our People / Social Studies: Ghana’s 16 regions & capitals, major rivers & landmarks, 1957 Independence, civic duties & natural resources',
+    ict: 'Input/output/storage devices, file management, word processing, spreadsheets introduction, and internet safety',
+    bece: 'Upper Primary GES mixed revision across Mathematics, Science, English, OWOP, and Computing',
+  },
+  jhs: {
+    bandLabel: 'NaCCA Common Core / BECE (JHS 1–3)',
+    math: 'Sets & Venn diagrams, integers & number bases, algebraic expressions & linear equations, ratio/proportion/profit & loss/simple interest, angles & Pythagoras, mensuration, statistics & probability',
+    science: 'Cells & osmosis, acids/bases/salts, chemical formulas, photosynthesis & respiration, electricity (Ohm’s law) & magnetism, light reflection, soil & crop science',
+    english: 'Concord (subject-verb agreement), active & passive voice, clauses, figures of speech, vocabulary/register, and BECE comprehension',
+    ghana: 'Social Studies: 1992 Constitution & governance of Ghana, colonial history & independence, ECOWAS/AU/UN, entrepreneurship, and environmental sustainability',
+    ict: 'Computing: spreadsheets & formulas, algorithms & flowcharts, binary numbers, computer networks, HTML basics, and cybersecurity',
+    bece: 'BECE Core Prep across Mathematics, Integrated Science, English Language, Social Studies, and Computing',
+  },
+  shs: {
+    bandLabel: 'GES / WASSCE (SHS 1–3)',
+    math: 'Core & Elective Math: indices & surds, logarithms, quadratic equations, simultaneous equations, functions, sequences & series, trigonometry, circle theorems, probability & statistics',
+    science: 'Integrated Science: atomic structure & periodicity, mole concept & stoichiometry, genetics & cell division, kinematics & Newton’s laws, waves & optics, organic chemistry, ecology',
+    english: 'WASSCE English: lexis & structure, literary devices, clauses & phrases, concord, idioms, and critical comprehension',
+    ghana: 'Social Studies: national identity, democracy & rule of law, globalization, socio-economic development in Ghana, and conflict resolution',
+    ict: 'ICT: relational databases, programming logic & pseudocode, networking topologies/IP addressing, and information security',
+    bece: 'WASSCE Mixed Prep across Core Mathematics, Integrated Science, English Language, Social Studies, and ICT',
+  },
+};
+
+export function getSyllabusBandKey(schoolClass) {
+  const c = String(schoolClass || 'JHS 1').toUpperCase();
+  if (c === 'BASIC 1' || c === 'BASIC 2' || c === 'BASIC 3') return 'lowerPrimary';
+  if (c === 'BASIC 4' || c === 'BASIC 5' || c === 'BASIC 6') return 'upperPrimary';
+  if (c.startsWith('SHS')) return 'shs';
+  return 'jhs';
+}
+
+export function getGhanaSyllabusFocus(schoolClass, topicId = 'bece') {
+  const bandKey = getSyllabusBandKey(schoolClass);
+  const band = GHANA_SYLLABUS_MAP[bandKey] || GHANA_SYLLABUS_MAP.jhs;
+  const key = String(topicId || 'bece').toLowerCase();
+  return {
+    bandKey,
+    bandLabel: band.bandLabel,
+    strands: band[key] || band.bece,
+  };
+}
+
 function getSpellingGuidanceForClass(schoolClass) {
   const c = String(schoolClass || '').toUpperCase();
-  if (c.startsWith('KG')) {
-    return '3 to 4 letters long, very simple everyday phonics words for kindergarten beginners (e.g. CAT, SUN, CUP, BOOK)';
-  }
   if (c === 'BASIC 1' || c === 'BASIC 2' || c === 'BASIC 3') {
-    return '4 to 6 letters long, simple Lower Primary everyday and classroom words';
+    return '4 to 6 letters long, Lower Primary GES NaCCA phonics, everyday, and classroom words';
   }
   if (c === 'BASIC 4' || c === 'BASIC 5' || c === 'BASIC 6') {
-    return '5 to 8 letters long, Upper Primary GES curriculum words from English, Science, and Social Studies';
+    return '5 to 8 letters long, Upper Primary GES NaCCA curriculum words from English, Science, and OWOP';
   }
   if (c.startsWith('SHS')) {
     return '7 to 11 letters long, Senior High School / WASSCE academic vocabulary';
@@ -188,22 +246,25 @@ function getSpellingGuidanceForClass(schoolClass) {
 
 function getMathGuidanceForClass(schoolClass) {
   const c = String(schoolClass || '').toUpperCase();
-  if (c.startsWith('KG')) {
-    return 'very simple single-digit addition (sums up to 10) for kindergarten beginners';
+  if (c === 'BASIC 1') {
+    return 'GES NaCCA Basic 1 math: addition and subtraction within 20, counting in 2s/5s, and simple place value (tens and ones)';
   }
-  if (c === 'BASIC 1' || c === 'BASIC 2') {
-    return 'simple addition and subtraction with numbers up to 25';
+  if (c === 'BASIC 2') {
+    return 'GES NaCCA Basic 2 math: addition and subtraction within 50, 2× and 5× multiplication tables, and Ghana cedis/pesewas mental sums';
   }
-  if (c === 'BASIC 3' || c === 'BASIC 4') {
-    return 'addition, subtraction, and basic multiplication tables (up to 10x10)';
+  if (c === 'BASIC 3') {
+    return 'GES NaCCA Basic 3 math: addition/subtraction within 100, multiplication tables (2×–10×), simple division, and halves/quarters';
+  }
+  if (c === 'BASIC 4') {
+    return 'GES NaCCA Basic 4 math: multi-digit addition/subtraction, multiplication up to 12×12, clean division, factors/multiples, and simple fractions';
   }
   if (c === 'BASIC 5' || c === 'BASIC 6') {
-    return 'multi-digit arithmetic, multiplication, clean division, simple fractions or decimals';
+    return 'GES NaCCA Upper Primary math: LCM/HCF, decimals & percentages, perimeter/area of rectangles, ratios, and clean division';
   }
   if (c.startsWith('SHS')) {
-    return 'SHS / WASSCE quick mental math: linear equations, indices/powers, roots, percentages, ratios, and algebraic evaluation with concise short answers';
+    return 'GES SHS / WASSCE quick mental math: linear & simple quadratic roots, indices/powers, surds/roots, percentages, ratios, basic trig values (sin/cos/tan), and algebraic evaluation with concise short answers';
   }
-  return 'JHS / BECE quick mental math: integers, order of operations, squares/roots, percentages, simple linear equations (e.g. "2x + 4 = 12, x = ?"), and fractions';
+  return 'GES JHS / BECE quick mental math: integers, order of operations (BODMAS), squares/roots, percentages, profit/loss, simple linear equations (e.g. "2x + 4 = 12, x"), and fractions';
 }
 
 export const AI_TOPICS = [
@@ -434,7 +495,7 @@ BUILTIN_BANK.bece = [
   ...BUILTIN_BANK.ict.slice(0, 2),
 ];
 
-// Dedicated Early-Grade (KG 1 - Basic 3) fallback bank with majority correlated visuals
+// Dedicated Early-Grade (Basic 1 - Basic 3) fallback bank with majority correlated visuals
 const EARLY_GRADE_BANK = {
   math: [
     {
@@ -733,52 +794,36 @@ export function getDailyChallengeQuestions() {
 }
 
 /**
- * Gets today's Daily Challenge: generates a fresh 5-question mixed set via Groq AI
- * once per calendar day (cached in localStorage so it loads fast), with an option
- * to force-refresh a brand new AI set anytime.
+ * Gets a fresh 5-question Daily Challenge via Groq AI tailored to the learner's class
+ * (always refreshes with unseen Ghana GES syllabus questions).
  */
-export async function getAiDailyChallenge(forceNew = false) {
+export async function getAiDailyChallenge(_forceNew = true, schoolClass = 'JHS 1') {
   const today = new Date().toISOString().slice(0, 10);
-
-  if (!forceNew) {
-    try {
-      const cachedRaw = localStorage.getItem(DAILY_CACHE_KEY);
-      if (cachedRaw) {
-        const cached = JSON.parse(cachedRaw);
-        if (cached?.dateKey === today && Array.isArray(cached.questions) && cached.questions.length >= 3) {
-          return cached;
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  const recentQs = getSeenList(SEEN_QUESTIONS_KEY).slice(0, 15);
+  const level = LEARNER_CLASSES.includes(schoolClass) ? schoolClass : 'JHS 1';
+  const syllabus = getGhanaSyllabusFocus(level, 'bece');
+  const early = isEarlyGrade(level);
+  const recentQs = getSeenList(SEEN_QUESTIONS_KEY).slice(0, 18);
   const avoidClause =
     recentQs.length > 0 ? `\nDo NOT repeat or closely rephrase these recent questions: ${recentQs.join(' | ')}` : '';
+  const varietyNonce = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
   try {
     const parsed = await callGroqJson(
-      'You are a creative Ghanaian basic school teacher (GES curriculum). Always return valid JSON only.',
-      `Generate a fresh Daily Challenge of exactly 5 mixed questions (1 Mathematics, 1 Integrated Science, 1 English Grammar, 1 Ghana History/Geography, 1 Computing/ICT) for Primary/JHS learners in Ghana. Variety seed: ${Date.now()}.${avoidClause}
+      'You are a creative Ghanaian school teacher following the official Ghana Education Service (GES) / NaCCA syllabus. Always return valid JSON only.',
+      `Generate a brand-new Daily Boss Challenge of exactly 5 mixed questions (1 Mathematics, 1 Integrated Science, 1 English Language, 1 Ghana Social Studies/OWOP, 1 Computing/ICT) strictly tailored for ${level} (${syllabus.bandLabel}). Focus strands: ${syllabus.strands}. Variety seed: ${varietyNonce}.${avoidClause}
 Return ONLY a JSON object:
 {"questions":[{"q":"question text","options":["A","B","C","D"],"answer":0,"hint":"short helpful hint","explanation":"clear 1-sentence explanation"}]}`
     );
 
     const list = Array.isArray(parsed?.questions) ? parsed.questions : null;
     if (list && list.length >= 3 && list[0].q && Array.isArray(list[0].options)) {
-      const result = { dateKey: today, source: 'groq', questions: list.slice(0, 5) };
-      recordSeenItems(SEEN_QUESTIONS_KEY, result.questions.map((x) => x.q));
-      try {
-        localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify(result));
-      } catch {
-        // ignore
-      }
+      const fresh = ensureMajorityVisuals(list.slice(0, 5), early);
+      const result = { dateKey: today, source: 'groq', questions: fresh };
+      recordSeenItems(SEEN_QUESTIONS_KEY, fresh.map((x) => x.q));
       return result;
     }
   } catch {
-    // Fall back to deterministic local daily questions
+    // Fall back to deterministic local daily questions if offline
   }
 
   return { ...getDailyChallengeQuestions(), source: 'adaptive' };
@@ -787,7 +832,7 @@ Return ONLY a JSON object:
 /**
  * Generates 8 fresh Ghanaian curriculum spelling words with short clues via Groq AI,
  * tailored to the learner's selected class and avoiding recently played words.
- * For KG 1 - Basic 3, majority of words include a correlated visual illustration key.
+ * For Basic 1 - Basic 3, majority of words include a correlated visual illustration key.
  */
 export async function generateAiSpellingWords(level = 'Basic 4') {
   const recentWords = getSeenList(SEEN_WORDS_KEY).slice(0, 20);
@@ -852,6 +897,8 @@ Return ONLY a JSON object:
 export async function generateAiMathQuestions(schoolClass = 'Basic 4', count = 12) {
   const guidance = getMathGuidanceForClass(schoolClass);
   const early = isEarlyGrade(schoolClass);
+  const recentMath = getSeenList(SEEN_MATH_KEY).slice(0, 20);
+  const avoidClause = recentMath.length > 0 ? `\nDo NOT repeat these recent prompts: ${recentMath.join(' | ')}` : '';
   const visualPromptPart = early
     ? `\nFor about 8 or 9 of the ${count} questions (majority, NOT all), keep numbers small enough to count visually (for + use two numbers <= 10; for - use first number <= 12; for × use first <= 5 and second <= 6) and include "visual":"count:<item>:<a>:<op>:<b>" where <item> is one of apple, mango, star, ball, pencil, fish, flower (matching the exact numbers and operator in prompt). For the remaining 3 or 4 questions, set "visual":"".`
     : '';
@@ -859,7 +906,7 @@ export async function generateAiMathQuestions(schoolClass = 'Basic 4', count = 1
   try {
     const parsed = await callGroqJson(
       'You are a Ghanaian school Mathematics teacher (GES curriculum). Always return valid JSON only and double-check every math calculation so the answer is 100% mathematically accurate.',
-      `Create ${count} quick-tap math questions for ${schoolClass} learners in Ghana, covering ${guidance}. Seed: ${Date.now()}.${visualPromptPart}
+      `Create ${count} brand-new quick-tap math questions for ${schoolClass} learners in Ghana, covering ${guidance}. Seed: ${Date.now()}-${Math.floor(Math.random() * 100000)}.${avoidClause}${visualPromptPart}
 Each question must have a short, clean prompt (without "= ?" at the end unless it is an equation like "2x = 10, x"), the exact correct answer as a short string (e.g. "24", "3/4", "7"), and an array of 4 distinct choice strings that includes the exact correct answer.
 Return ONLY a JSON object:
 {"questions":[{"prompt":"4 + 3","answer":"7","choices":["6","7","8","5"],"visual":"count:apple:4:+:3"}]}`
@@ -903,11 +950,104 @@ Return ONLY a JSON object:
         .filter(Boolean);
 
       if (cleaned.length >= 4) {
+        recordSeenItems(SEEN_MATH_KEY, cleaned.map((x) => x.prompt));
         return { source: 'groq', questions: cleaned };
       }
     }
   } catch {
     // fallback handled by caller
+  }
+
+  return null;
+}
+
+/**
+ * Generates 6 fresh Ghana GES/NaCCA syllabus concept pairs via Groq AI for Concept Match Arena.
+ */
+export async function generateAiConceptPairs(schoolClass = 'JHS 1', subjectId = 'science') {
+  const level = LEARNER_CLASSES.includes(schoolClass) ? schoolClass : 'JHS 1';
+  const syllabus = getGhanaSyllabusFocus(level, subjectId);
+  const recentPairs = getSeenList(SEEN_PAIRS_KEY).slice(0, 24);
+  const avoidClause = recentPairs.length > 0 ? `\nDo NOT repeat these recent terms: ${recentPairs.join(', ')}` : '';
+
+  try {
+    const parsed = await callGroqJson(
+      'You are a Ghanaian school teacher following the official Ghana GES / NaCCA syllabus. Always return valid JSON only.',
+      `Create 6 fresh, distinct concept-match pairs for ${level} (${syllabus.bandLabel}) in subject "${subjectId}". Align to strands: ${syllabus.strands}. Keep each side very short (1 to 4 words max) so it fits neatly on a memory card! Seed: ${Date.now()}-${Math.floor(Math.random() * 100000)}.${avoidClause}
+Return ONLY a JSON object:
+{"pairs":[["Photosynthesis","Plants make food"],["Heart","Pumps blood"]]}`
+    );
+
+    const list = Array.isArray(parsed?.pairs) ? parsed.pairs : null;
+    if (list && list.length >= 6) {
+      const cleaned = list
+        .map((p) => {
+          if (!Array.isArray(p) || p.length < 2) return null;
+          const left = String(p[0] || '').trim().slice(0, 30);
+          const right = String(p[1] || '').trim().slice(0, 32);
+          if (!left || !right || left.toLowerCase() === right.toLowerCase()) return null;
+          return [left, right];
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+
+      if (cleaned.length === 6) {
+        recordSeenItems(SEEN_PAIRS_KEY, cleaned.map((p) => p[0]));
+        return { source: 'groq', pairs: cleaned };
+      }
+    }
+  } catch {
+    // caller falls back to local syllabus pair bank
+  }
+
+  return null;
+}
+
+/**
+ * Generates 12 fresh 3-lane Ghana GES/NaCCA syllabus gates via Groq AI for Bridge Dash Runner.
+ */
+export async function generateAiRunnerGates(schoolClass = 'JHS 1', count = 12) {
+  const level = LEARNER_CLASSES.includes(schoolClass) ? schoolClass : 'JHS 1';
+  const syllabus = getGhanaSyllabusFocus(level, 'bece');
+  const recentQs = getSeenList(SEEN_QUESTIONS_KEY).slice(0, 20);
+  const avoidClause = recentQs.length > 0 ? `\nDo NOT repeat these recent prompts: ${recentQs.join(' | ')}` : '';
+
+  try {
+    const parsed = await callGroqJson(
+      'You are a Ghanaian school teacher following the official Ghana GES / NaCCA syllabus. Always return valid JSON only and ensure every answer is 100% accurate.',
+      `Create ${count} super-short, fast-reflex quiz gates for ${level} (${syllabus.bandLabel}) mixing Math, Science, English, Ghana/Social Studies, and Computing. Strands: ${syllabus.strands}.
+Each gate must have:
+- "q": short question (max 42 characters)
+- "a": exact correct answer (1 to 3 words max)
+- "d": array of exactly 2 distinct wrong answers (1 to 3 words max)
+- "tag": subject name (e.g. "Math", "Science", "Ghana", "English", "ICT")
+Seed: ${Date.now()}-${Math.floor(Math.random() * 100000)}.${avoidClause}
+Return ONLY a JSON object:
+{"gates":[{"q":"Capital of Oti Region?","a":"Dambai","d":["Ho","Tamale"],"tag":"Ghana"}]}`
+    );
+
+    const list = Array.isArray(parsed?.gates) ? parsed.gates : null;
+    if (list && list.length >= 4) {
+      const cleaned = list
+        .map((g) => {
+          const q = String(g.q || '').trim();
+          const a = String(g.a || '').trim();
+          const d = Array.isArray(g.d)
+            ? g.d.map((x) => String(x || '').trim()).filter((x) => x && x.toLowerCase() !== a.toLowerCase())
+            : [];
+          const tag = String(g.tag || 'GES').trim().slice(0, 12);
+          if (!q || !a || d.length < 2) return null;
+          return { q, a, d: d.slice(0, 2), tag };
+        })
+        .filter(Boolean);
+
+      if (cleaned.length >= 4) {
+        recordSeenItems(SEEN_QUESTIONS_KEY, cleaned.map((x) => x.q));
+        return { source: 'groq', gates: cleaned };
+      }
+    }
+  } catch {
+    // caller falls back to local syllabus runner bank
   }
 
   return null;
@@ -937,25 +1077,12 @@ export async function generateAiTopicQuiz(topicInput, level = 'JHS', subject = '
   const seenSet = new Set(seenList);
   const early = isEarlyGrade(level);
 
-  // 1. Check Supabase Shared AI Question Bank first for instant unseen questions (skip for early grades so AI generates rich correlated visuals)
-  if (!early) {
-    const cached = await fetchCachedQuestionsFromSupabase(cacheKey, level, questionCount, seenSet);
-    if (cached && cached.length >= questionCount) {
-      recordSeenItems(SEEN_QUESTIONS_KEY, cached.map((x) => x.q));
-      return {
-        source: 'cache',
-        topicLabel: topicName || cleanSubject,
-        questions: cached,
-      };
-    }
-  }
-
-  // 2. Generate fresh unseen questions via Groq AI (proxy or direct) and cache them in Supabase
+  // 1. Always generate fresh unseen questions via Groq AI first (and save to Supabase bank)
   if (cleanTopic || cleanSubject) {
     try {
       const subjectPart = cleanSubject ? ` in ${cleanSubject}` : '';
       const topicPart = topicName ? ` on the topic "${topicName}"` : '';
-      const recentQs = seenList.slice(0, 15);
+      const recentQs = seenList.slice(0, 18);
       const avoidClause =
         recentQs.length > 0 ? `\nDo NOT repeat these recent questions: ${recentQs.join(' | ')}` : '';
       const visualClause = early
@@ -967,9 +1094,10 @@ export async function generateAiTopicQuiz(topicInput, level = 'JHS', subject = '
 For 1 question, set "visual":"" so not every question has an image.`
         : '';
 
+      const syllabus = getGhanaSyllabusFocus(level, matchedKey || 'bece');
       const parsed = await callGroqJson(
-        'You are a creative Ghanaian school teacher (GES curriculum). Tailor every question, vocabulary level, and syllabus depth strictly to the exact student class specified. Always respond with valid JSON only.',
-        `Create a fresh ${level} (Ghana GES curriculum) practice quiz${subjectPart}${topicPart}. Make sure the difficulty and wording are strictly appropriate for a ${level} learner. Variety seed: ${Date.now()}.${avoidClause}${visualClause}
+        'You are a creative Ghanaian school teacher following the official Ghana Education Service (GES) / NaCCA syllabus. Tailor every question, vocabulary level, and syllabus strand strictly to the exact student class specified. Always respond with valid JSON only.',
+        `Create a fresh ${level} (${syllabus.bandLabel}) practice quiz${subjectPart}${topicPart}. Align strictly to the Ghana GES/NaCCA syllabus strands for ${level}: ${syllabus.strands}. Variety seed: ${Date.now()}-${Math.floor(Math.random() * 100000)}.${avoidClause}${visualClause}
 Return ONLY a JSON object with a "questions" array of exactly ${questionCount} objects matching this schema:
 {"questions":[{"q":"question text","options":["A","B","C","D"],"answer":0,"hint":"short helpful hint","explanation":"clear 1-sentence explanation"${early ? ',"visual":"apple"' : ''}}]}`
       );
@@ -988,7 +1116,20 @@ Return ONLY a JSON object with a "questions" array of exactly ${questionCount} o
         };
       }
     } catch {
-      // Gracefully fall back to built-in curriculum bank
+      // Gracefully fall back to Supabase bank or built-in curriculum bank
+    }
+  }
+
+  // 2. Fallback to Supabase Shared AI Question Bank if live AI call failed
+  if (!early) {
+    const cached = await fetchCachedQuestionsFromSupabase(cacheKey, level, questionCount, seenSet);
+    if (cached && cached.length >= questionCount) {
+      recordSeenItems(SEEN_QUESTIONS_KEY, cached.map((x) => x.q));
+      return {
+        source: 'cache',
+        topicLabel: topicName || cleanSubject,
+        questions: cached,
+      };
     }
   }
 
@@ -1011,33 +1152,35 @@ Return ONLY a JSON object with a "questions" array of exactly ${questionCount} o
  * Generates personalized AI coach feedback after any round to motivate the learner
  * and recommend their next study step.
  */
-export function getAiCoachSummary({ correct, total, topicLabel, streak, groupName }) {
+export function getAiCoachSummary({ correct, total, topicLabel, streak, groupName, learnerName = '' }) {
   const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const firstName = String(learnerName || '').trim().split(/\s+/)[0];
+  const who = firstName && firstName.toLowerCase() !== 'student' ? `, ${firstName}` : '';
 
   if (pct === 100) {
     return {
-      headline: 'Outstanding mastery!',
-      message: `You scored ${correct}/${total} (100%) in ${topicLabel}. Your accuracy boosted ${groupName} on the leaderboard! Try stepping up to JHS level or challenging a new topic.`,
+      headline: `Outstanding mastery${who}!`,
+      message: `You scored ${correct}/${total} (100%) in ${topicLabel}${who}. Your accuracy boosted ${groupName} on the leaderboard! Try stepping up to a harder topic for bonus XP.`,
       nextAction: 'Try a harder topic to earn bonus XP',
     };
   }
   if (pct >= 70) {
     return {
-      headline: 'Strong progress!',
-      message: `You got ${correct}/${total} (${pct}%) in ${topicLabel}. Review the explanations on the questions you missed—you are one round away from mastering this topic.`,
+      headline: `Strong progress${who}!`,
+      message: `You got ${correct}/${total} (${pct}%) in ${topicLabel}${who}. Review the explanations on the questions you missed—you are one round away from mastering this topic.`,
       nextAction: 'Play one more round to hit 100%',
     };
   }
   if (pct >= 40) {
     return {
-      headline: 'Good effort—keep building!',
-      message: `You scored ${correct}/${total} (${pct}%) in ${topicLabel}. Use the AI Hint button before answering tricky questions so the concepts stick.`,
-      nextAction: 'Retry this topic using AI Hints',
+      headline: `Good effort${who}—keep building!`,
+      message: `You scored ${correct}/${total} (${pct}%) in ${topicLabel}${who}. Use the MR. RAY Hint button before answering tricky questions so the concepts stick.`,
+      nextAction: 'Retry this topic using MR. RAY Hints',
     };
   }
   return {
-    headline: 'Every champion starts by practicing!',
-    message: `You scored ${correct}/${total} in ${topicLabel}. Read each explanation carefully and try again—your streak (${streak} day${streak === 1 ? '' : 's'}) and points still help ${groupName}!`,
+    headline: `Keep going${who}!`,
+    message: `You scored ${correct}/${total} in ${topicLabel}${who}. Read each explanation carefully and try again—your streak (${streak} day${streak === 1 ? '' : 's'}) and points still help ${groupName}!`,
     nextAction: 'Review hints and retry for +XP',
   };
 }

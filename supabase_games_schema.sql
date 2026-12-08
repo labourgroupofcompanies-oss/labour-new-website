@@ -103,3 +103,35 @@ DROP POLICY IF EXISTS "Public update game_school_scores" ON public.game_school_s
 CREATE POLICY "Public read game_school_scores" ON public.game_school_scores FOR SELECT USING (true);
 CREATE POLICY "Public upsert game_school_scores" ON public.game_school_scores FOR INSERT WITH CHECK (true);
 CREATE POLICY "Public update game_school_scores" ON public.game_school_scores FOR UPDATE USING (true);
+
+
+-- 6. Player Save Code Cloud Sync (no-account cross-device progress backup)
+CREATE TABLE IF NOT EXISTS public.game_players (
+  save_code TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT 'Student',
+  school_class TEXT DEFAULT 'JHS 1',
+  game_speed TEXT DEFAULT 'normal',
+  xp INTEGER DEFAULT 0,
+  coins INTEGER DEFAULT 40,
+  avatar_id TEXT DEFAULT 'cadet',
+  unlocked_avatars JSONB DEFAULT '["cadet"]'::jsonb,
+  high_scores JSONB DEFAULT '{}'::jsonb,
+  streak INTEGER DEFAULT 1,
+  rounds_played INTEGER DEFAULT 0,
+  total_correct INTEGER DEFAULT 0,
+  total_answered INTEGER DEFAULT 0,
+  group_code TEXT DEFAULT 'EAGLES',
+  group_name TEXT DEFAULT 'Red House – Eagles',
+  last_played_date TEXT DEFAULT '',
+  last_daily_date TEXT DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.game_players ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read game_players" ON public.game_players;
+DROP POLICY IF EXISTS "Public upsert game_players" ON public.game_players;
+DROP POLICY IF EXISTS "Public update game_players" ON public.game_players;
+CREATE POLICY "Public read game_players" ON public.game_players FOR SELECT USING (true);
+CREATE POLICY "Public upsert game_players" ON public.game_players FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update game_players" ON public.game_players FOR UPDATE USING (true);

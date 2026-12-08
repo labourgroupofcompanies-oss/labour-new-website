@@ -25,7 +25,7 @@ import {
 } from '../lib/gameStorage';
 
 const CLASS_RANGES = [
-  'KG – Basic 3',
+  'Basic 1 – Basic 3',
   'Basic 4 – Basic 6',
   'JHS 1 – JHS 3',
   'SHS 1 – SHS 3',
@@ -133,7 +133,7 @@ export default function CompetitionZone({
     const res = await generateAiTopicQuiz(topic || subject, classRange, subject, aiCount);
     setDraftQuestions(res.questions || []);
     setGenerating(false);
-    setFormMsg(`Generated ${res.questions.length} questions (${res.source === 'groq' ? 'Groq AI' : 'Curriculum Bank'}). Review below and publish!`);
+    setFormMsg(`Generated ${res.questions.length} questions (${res.source === 'groq' ? 'MR. RAY' : 'Curriculum Bank'}). Review below and publish!`);
   };
 
   const handleAddManualQuestion = () => {
@@ -162,7 +162,7 @@ export default function CompetitionZone({
 
   const handlePublishCompetition = () => {
     if (draftQuestions.length === 0) {
-      setFormMsg('Add or AI-generate at least 1 question before publishing.');
+      setFormMsg('Add or let MR. RAY generate at least 1 question before publishing.');
       return;
     }
     const { competition, competitions: updatedList } = createCompetition({
@@ -417,7 +417,7 @@ export default function CompetitionZone({
                   className={`btn ${createMode === 'ai' ? 'btn-primary' : 'btn-secondary'}`}
                   style={{ padding: '0.7rem', borderRadius: '10px', justifyContent: 'center' }}
                 >
-                  <Brain size={16} /> AI Generate
+                  <Brain size={16} /> MR. RAY Generate
                 </button>
                 <button
                   type="button"
@@ -488,7 +488,7 @@ export default function CompetitionZone({
                       disabled={generating}
                       onClick={handleGenerateAiQuestions}
                     >
-                      <Brain size={15} /> {generating ? 'Generating with Groq AI...' : 'Generate AI Questions'}
+                      <Brain size={15} /> {generating ? 'Generating with MR. RAY...' : 'Generate MR. RAY Questions'}
                     </button>
                   </div>
                 </div>
