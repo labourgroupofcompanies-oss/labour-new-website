@@ -79,82 +79,90 @@ const GAME_TILES = [
   {
     id: 'math',
     icon: Rocket,
+    tag: 'ARCADE',
     title: 'Math Meteor',
-    sub: 'Arcade Defense',
-    bg: '#f0fdf4',
-    border: '#86efac',
-    iconBg: '#dcfce7',
-    accent: '#15803d',
+    sub: 'Blast falling equations',
+    gradient: 'linear-gradient(145deg, #0f172a 0%, #0369a1 55%, #0ea5e9 100%)',
+    border: '#38bdf8',
+    lip: '#075985',
+    shadow: 'rgba(14, 165, 233, 0.32)',
   },
   {
     id: 'ai',
     icon: Sword,
+    tag: 'RPG BATTLE',
     title: 'Boss Battle',
-    sub: 'GES Syllabus',
-    bg: '#eff6ff',
+    sub: 'Defeat GES subject bosses',
+    gradient: 'linear-gradient(145deg, #1e1b4b 0%, #2563eb 55%, #4f46e5 100%)',
     border: '#93c5fd',
-    iconBg: '#dbeafe',
-    accent: '#1d4ed8',
-  },
-  {
-    id: 'daily',
-    icon: Calendar,
-    title: 'Daily Boss',
-    sub: '+50 XP',
-    bg: '#fffbeb',
-    border: '#fcd34d',
-    iconBg: '#fef3c7',
-    accent: '#b45309',
+    lip: '#1e3a8a',
+    shadow: 'rgba(37, 99, 235, 0.32)',
   },
   {
     id: 'spelling',
     icon: Type,
+    tag: 'SPELLING BEE',
     title: 'Balloon Spell',
-    sub: 'Pop Letters',
-    bg: '#fff7ed',
-    border: '#fdba74',
-    iconBg: '#ffedd5',
-    accent: '#c2410c',
-  },
-  {
-    id: 'match',
-    icon: Layers,
-    title: 'Concept Match',
-    sub: 'Match Pairs',
-    bg: '#ecfeff',
-    border: '#67e8f9',
-    iconBg: '#cffafe',
-    accent: '#0e7490',
+    sub: 'Pop letters & hear words',
+    gradient: 'linear-gradient(145deg, #c2410c 0%, #f97316 58%, #fb923c 100%)',
+    border: '#fed7aa',
+    lip: '#9a3412',
+    shadow: 'rgba(249, 115, 22, 0.32)',
   },
   {
     id: 'runner',
     icon: Zap,
+    tag: '3-LANE RUNNER',
     title: 'Bridge Dash',
-    sub: '3-Lane Runner',
-    bg: '#fdf2f8',
+    sub: 'Steer into the right gate',
+    gradient: 'linear-gradient(145deg, #831843 0%, #db2777 55%, #a855f7 100%)',
     border: '#f9a8d4',
-    iconBg: '#fce7f3',
-    accent: '#db2777',
+    lip: '#701a75',
+    shadow: 'rgba(219, 39, 119, 0.32)',
+  },
+  {
+    id: 'match',
+    icon: Layers,
+    tag: 'MEMORY',
+    title: 'Concept Match',
+    sub: 'Flip & match syllabus pairs',
+    gradient: 'linear-gradient(145deg, #064e3b 0%, #0d9488 58%, #14b8a6 100%)',
+    border: '#5eead4',
+    lip: '#115e59',
+    shadow: 'rgba(13, 148, 136, 0.3)',
+  },
+  {
+    id: 'daily',
+    icon: Calendar,
+    tag: '+50 XP BONUS',
+    title: 'Daily Boss',
+    sub: 'Fresh daily mixed challenge',
+    gradient: 'linear-gradient(145deg, #78350f 0%, #d97706 58%, #f59e0b 100%)',
+    border: '#fde68a',
+    lip: '#92400e',
+    shadow: 'rgba(217, 119, 6, 0.32)',
   },
   {
     id: 'shop',
     icon: Sparkles,
+    tag: 'HEROES',
     title: 'Avatar Shop',
-    sub: 'Unlock Heroes',
-    bg: '#fefce8',
-    border: '#fde047',
-    iconBg: '#fef9c3',
-    accent: '#a16207',
+    sub: 'Unlock powers with coins',
+    gradient: 'linear-gradient(145deg, #713f12 0%, #ca8a04 58%, #eab308 100%)',
+    border: '#fef08a',
+    lip: '#854d0e',
+    shadow: 'rgba(202, 138, 4, 0.3)',
   },
   {
     id: 'groups',
     icon: Trophy,
+    tag: 'MULTIPLAYER',
     title: 'Competition Zone',
-    sub: 'Join & Create',
-    bg: '#f5f3ff',
-    border: '#c4b5fd',
-    iconBg: '#ede9fe',
-    accent: '#6d28d9',
+    sub: 'Schools & team leaderboards',
+    gradient: 'linear-gradient(145deg, #3b0764 0%, #6d28d9 58%, #8b5cf6 100%)',
+    border: '#ddd6fe',
+    lip: '#4c1d95',
+    shadow: 'rgba(109, 40, 217, 0.32)',
   },
 ];
 
@@ -540,12 +548,22 @@ export default function Games() {
   }, [isLockedStage]);
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '85vh', paddingBottom: '3rem' }}>
+    <div className="arcade-hub-shell">
       <SEO pageKey="games" />
 
-      {/* Top Simple Status Bar */}
-      <div style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '0.85rem 0' }}>
-        <div className="container" style={{ maxWidth: '880px' }}>
+      {/* Sleek Frosted Top HUD Status Bar */}
+      <div
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
+          backdropFilter: 'blur(10px)',
+          borderBottom: '1px solid #e2e8f0',
+          padding: '0.7rem 0',
+          position: 'sticky',
+          top: 'var(--header-height)',
+          zIndex: 40,
+        }}
+      >
+        <div className="container" style={{ maxWidth: '920px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
               {editingName ? (
@@ -703,57 +721,195 @@ export default function Games() {
       </div>
 
       {/* Main Content */}
-      <div className="container" style={{ maxWidth: '880px', paddingTop: '1.5rem' }}>
+      <div className="container" style={{ maxWidth: '920px', paddingTop: '1.35rem' }}>
         {activeGame === null ? (
           <div>
             <InstallGamesAppBanner />
 
-            <div
-              style={{
-                marginBottom: '1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.85rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveGame('shop')}
-                  title="Change your Hero Avatar"
-                  className="hover-lift"
-                  style={{
-                    width: '62px',
-                    height: '62px',
-                    borderRadius: '18px',
-                    backgroundColor: getAvatarById(profile.avatarId).bg,
-                    border: `2.5px solid ${getAvatarById(profile.avatarId).border}`,
-                    boxShadow: `0 4px 0 ${getAvatarById(profile.avatarId).border}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '2.15rem',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  {getAvatarById(profile.avatarId).emoji}
-                </button>
-                <div>
-                  <h1 style={{ fontSize: '1.65rem', marginBottom: '0.18rem' }}>
-                    {profile.name && profile.name !== 'Student' ? `Ready to play, ${profile.name.split(/\s+/)[0]}?` : 'Tap a Game to Play'}
-                  </h1>
-                  <p style={{ margin: 0, fontSize: '0.9rem' }}>
-                    <strong>{getAvatarById(profile.avatarId).name}</strong> &middot; Level {levelInfo.level} {levelInfo.title} &middot; Team: <strong>{profile.groupName}</strong>
-                  </p>
+            {/* Polished Hero Player Dashboard Banner */}
+            {(() => {
+              const activeAv = getAvatarById(profile.avatarId);
+              const firstName = profile.name && profile.name !== 'Student' ? profile.name.split(/\s+/)[0] : '';
+              const activeClass = LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1';
+              return (
+                <div className="arcade-hero-banner">
+                  {/* Subtle decorative glow orbs */}
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: '-50px',
+                      right: '-30px',
+                      width: '180px',
+                      height: '180px',
+                      borderRadius: '50%',
+                      background: '#38bdf8',
+                      opacity: 0.16,
+                      filter: 'blur(32px)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      bottom: '-55px',
+                      left: '20%',
+                      width: '170px',
+                      height: '170px',
+                      borderRadius: '50%',
+                      background: '#f59e0b',
+                      opacity: 0.13,
+                      filter: 'blur(34px)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      position: 'relative',
+                      zIndex: 2,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '1rem',
+                    }}
+                  >
+                    {/* Left: Floating Hero Avatar + Personal Greeting */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGame('shop')}
+                        title="Open Avatar Shop"
+                        className="hover-lift animate-float"
+                        style={{
+                          width: '72px',
+                          height: '72px',
+                          borderRadius: '22px',
+                          background: activeAv.bg,
+                          border: `3px solid ${activeAv.border}`,
+                          boxShadow: '0 10px 24px rgba(0, 0, 0, 0.35)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '2.5rem',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                          position: 'relative',
+                        }}
+                      >
+                        <span aria-hidden="true">{activeAv.emoji}</span>
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-7px',
+                            background: '#0f172a',
+                            color: '#fde047',
+                            border: '1px solid #fde047',
+                            fontSize: '0.6rem',
+                            fontWeight: 900,
+                            padding: '0.08rem 0.42rem',
+                            borderRadius: '999px',
+                            letterSpacing: '0.04em',
+                          }}
+                        >
+                          HERO
+                        </span>
+                      </button>
+
+                      <div>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.15rem' }}>
+                          MR. RAY · Ghana GES Arcade
+                        </div>
+                        <h1 style={{ fontSize: '1.58rem', margin: '0 0 0.25rem', color: '#ffffff', lineHeight: 1.15 }}>
+                          {firstName ? `Ready to play, ${firstName}?` : 'Choose Your Mission!'}
+                        </h1>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 700 }}>
+                          <span style={{ background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', padding: '0.18rem 0.6rem', borderRadius: '999px', color: '#fef08a' }}>
+                            ⚡ {activeAv.name} · {activeAv.perkShort}
+                          </span>
+                          <span style={{ color: '#cbd5e1' }}>
+                            Team: <strong style={{ color: '#ffffff' }}>{profile.groupName}</strong>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Level XP Progress + 1-Tap Class Switcher */}
+                    <div
+                      style={{
+                        minWidth: '215px',
+                        flex: '0 1 250px',
+                        background: 'rgba(15, 23, 42, 0.5)',
+                        border: '1px solid rgba(255, 255, 255, 0.16)',
+                        borderRadius: '14px',
+                        padding: '0.7rem 0.85rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', fontSize: '0.76rem', fontWeight: 800 }}>
+                        <span style={{ color: '#fde047' }}>
+                          Level {levelInfo.level} · {levelInfo.title}
+                        </span>
+                        <span style={{ color: '#cbd5e1' }}>
+                          {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp} XP
+                        </span>
+                      </div>
+                      <div style={{ height: '7px', borderRadius: '999px', background: 'rgba(255,255,255,0.16)', overflow: 'hidden', marginBottom: '0.6rem' }}>
+                        <div
+                          style={{
+                            width: `${Math.max(8, levelInfo.progressPct)}%`,
+                            height: '100%',
+                            background: 'linear-gradient(90deg, #38bdf8, #facc15)',
+                            borderRadius: '999px',
+                            transition: 'width 0.35s ease',
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>Your Class:</span>
+                        <select
+                          aria-label="Select your class"
+                          value={activeClass}
+                          onChange={(e) => handleChangeClass(e.target.value)}
+                          style={{
+                            background: '#ffffff',
+                            color: '#0f172a',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '0.22rem 0.55rem',
+                            fontSize: '0.78rem',
+                            fontWeight: 800,
+                            fontFamily: 'inherit',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {LEARNER_CLASSES.map((cls) => (
+                            <option key={cls} value={cls}>
+                              {cls}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              );
+            })()}
+
+            {/* Section Title */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 900, color: '#0f172a' }}>
+                Play &amp; Learn Arcade
+              </h2>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b' }}>
+                Tap any card to launch
+              </span>
             </div>
 
-            {/* Visual Game Hub Tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '0.95rem', marginBottom: '2rem' }}>
+            {/* Polished 3D Gradient Arcade Game Cards */}
+            <div className="arcade-game-grid">
               {GAME_TILES.map((tile) => {
                 const Icon = tile.icon;
                 const best = profile.highScores?.[tile.id];
@@ -762,60 +918,64 @@ export default function Games() {
                     key={tile.id}
                     type="button"
                     onClick={() => setActiveGame(tile.id)}
+                    className="arcade-game-tile"
                     style={{
-                      backgroundColor: tile.bg,
+                      background: tile.gradient,
                       border: `2px solid ${tile.border}`,
-                      borderRadius: '18px',
-                      padding: '1.35rem 0.85rem',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '0.55rem',
-                      boxShadow: `0 4px 0 ${tile.border}`,
-                      fontFamily: 'inherit',
-                      position: 'relative',
+                      boxShadow: `0 6px 0 ${tile.lip}, 0 12px 24px ${tile.shadow}`,
                     }}
                   >
-                    {tile.id === 'daily' && dailyDone && (
-                      <span style={{ position: 'absolute', top: '10px', right: '10px', color: '#16a34a' }}>
-                        <CheckCircle2 size={18} />
-                      </span>
-                    )}
-                    {best > 0 && (
+                    {/* Top Row: Category Tag + Best/Done Badge */}
+                    <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.65rem' }}>
                       <span
                         style={{
-                          position: 'absolute',
-                          top: '8px',
-                          right: '8px',
-                          fontSize: '0.66rem',
-                          fontWeight: 800,
-                          backgroundColor: '#ffffff',
-                          color: tile.accent,
-                          border: `1px solid ${tile.border}`,
-                          padding: '0.12rem 0.42rem',
+                          fontSize: '0.62rem',
+                          fontWeight: 900,
+                          letterSpacing: '0.07em',
+                          background: 'rgba(15, 23, 42, 0.38)',
+                          border: '1px solid rgba(255, 255, 255, 0.25)',
+                          padding: '0.16rem 0.5rem',
                           borderRadius: '999px',
+                          color: '#f8fafc',
                         }}
                       >
-                        Best {best}
+                        {tile.tag}
                       </span>
-                    )}
-                    <div
-                      style={{
-                        width: '54px',
-                        height: '54px',
-                        borderRadius: '14px',
-                        backgroundColor: tile.iconBg,
-                        color: tile.accent,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon size={28} />
+
+                      {tile.id === 'daily' && dailyDone ? (
+                        <span style={{ color: '#86efac', display: 'inline-flex', alignItems: 'center' }}>
+                          <CheckCircle2 size={17} />
+                        </span>
+                      ) : best > 0 ? (
+                        <span
+                          style={{
+                            fontSize: '0.65rem',
+                            fontWeight: 900,
+                            background: '#fef08a',
+                            color: '#78350f',
+                            padding: '0.14rem 0.48rem',
+                            borderRadius: '999px',
+                          }}
+                        >
+                          ★ {best}
+                        </span>
+                      ) : null}
                     </div>
-                    <span style={{ fontSize: '1.08rem', fontWeight: 800, color: '#0f172a' }}>{tile.title}</span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: tile.accent }}>{tile.sub}</span>
+
+                    {/* Center Glass Icon */}
+                    <div className="arcade-tile-icon">
+                      <Icon size={26} />
+                    </div>
+
+                    {/* Bottom Title + Subtitle */}
+                    <div>
+                      <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#ffffff', lineHeight: 1.18, marginBottom: '0.2rem', textShadow: '0 2px 6px rgba(0,0,0,0.28)' }}>
+                        {tile.title}
+                      </div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 600, color: 'rgba(241, 245, 249, 0.9)', lineHeight: 1.25 }}>
+                        {tile.sub}
+                      </div>
+                    </div>
                   </button>
                 );
               })}
@@ -869,10 +1029,23 @@ export default function Games() {
               </div>
             )}
 
-            {/* Badges */}
-            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.15rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.95rem', marginBottom: '0.75rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Award size={17} color="#1d4ed8" /> My Badges
+            {/* Polished Trophy Badges Showcase */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1.5px solid #e2e8f0',
+                borderRadius: '16px',
+                padding: '1.1rem 1.2rem',
+                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <div style={{ fontWeight: 900, fontSize: '0.96rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Award size={18} color="#2563eb" /> Trophy Badges
+                </div>
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#1d4ed8', backgroundColor: '#eff6ff', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                  {BADGES.filter((b) => b.check(profile)).length} / {BADGES.length} Unlocked
+                </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {BADGES.map((b) => {
@@ -884,16 +1057,16 @@ export default function Games() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '5px',
-                        padding: '0.4rem 0.75rem',
+                        padding: '0.42rem 0.8rem',
                         borderRadius: '999px',
                         fontSize: '0.82rem',
-                        fontWeight: 700,
-                        backgroundColor: earned ? '#eff6ff' : '#f1f5f9',
+                        fontWeight: 800,
+                        background: earned ? 'linear-gradient(90deg, #eff6ff, #dbeafe)' : '#f8fafc',
                         color: earned ? '#1d4ed8' : '#94a3b8',
-                        border: `1px solid ${earned ? '#bfdbfe' : '#e2e8f0'}`,
+                        border: `1.5px solid ${earned ? '#93c5fd' : '#e2e8f0'}`,
                       }}
                     >
-                      {earned ? <Star size={13} fill="#1d4ed8" /> : <Lock size={12} />}
+                      {earned ? <Star size={13} fill="#f59e0b" color="#f59e0b" /> : <Lock size={12} />}
                       {b.label}
                     </span>
                   );
