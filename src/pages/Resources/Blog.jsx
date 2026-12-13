@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Search, BookOpen, ArrowRight,
   Plus, Lock, Unlock, Trash2, Edit3, X, Sparkles, 
-  ShieldCheck, User
+  ShieldCheck, User, Upload, Image as ImageIcon
 } from 'lucide-react';
 import SEO from '../../components/SEO';
-import { blogApi, isSupabaseConfigured } from '../../lib/supabase';
+import BlogCardThumbnail from '../../components/BlogCardThumbnail';
+import { blogApi, blogStorageApi, isSupabaseConfigured } from '../../lib/supabase';
 import { DEFAULT_BLOG_POSTS } from '../../data/defaultBlogPosts';
 import { formatImageUrl } from '../../lib/formatImageUrl';
 
@@ -52,6 +53,20 @@ export default function Blog() {
   // Post Creator / Editor Modal State
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [editingPostId, setEditingPostId] = useState(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingContentImage, setUploadingContentImage] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const coverFileInputRef = useRef(null);
+  const contentFileInputRef = useRef(null);
+  const contentTextareaRef = useRef(null);
+
+  const safeCachePosts = (list) => {
+    try {
+      localStorage.setItem('labour_blog_posts', JSON.stringify(list));
+    } catch (err) {
+      console.warn('Could not cache blog posts to localStorage:', err);
+    }
+  };
   const [formValues, setFormValues] = useState({
     title: '',
     slug: '',
@@ -108,7 +123,7 @@ export default function Blog() {
           // Live Supabase is the absolute source of truth:
           // Deleted posts in Supabase table will immediately be removed here.
           setPosts(loaded);
-          localStorage.setItem('labour_blog_posts', JSON.stringify(loaded));
+          safeCachePosts(loaded);
           setLoading(false);
           return;
         }
@@ -260,6 +275,7 @@ export default function Blog() {
   // Open Create Form
   const openCreateModal = () => {
     setEditingPostId(null);
+    setUploadError('');
     setFormValues({
       title: '',
       slug: '',
@@ -282,6 +298,7 @@ export default function Blog() {
   const openEditModal = (post, e) => {
     if (e) e.stopPropagation();
     setEditingPostId(post.id);
+    setUploadError('');
     setFormValues({
       title: post.title,
       slug: post.slug || '',
@@ -300,10 +317,67 @@ export default function Blog() {
     setShowPublishModal(true);
   };
 
+  // Upload Cover Image directly to Supabase Storage (returns CDN public URL, never base64)
+  const handleCoverImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadError('');
+    setUploadingCover(true);
+    try {
+      const publicUrl = await blogStorageApi.uploadImage(file, 'covers');
+      setFormValues((prev) => ({ ...prev, coverImage: publicUrl }));
+    } catch (err) {
+      setUploadError(err.message || 'Cover image upload failed.');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  // Upload Inline Article Image directly to Supabase Storage and insert Markdown at cursor
+  const handleContentImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadError('');
+    setUploadingContentImage(true);
+    try {
+      const publicUrl = await blogStorageApi.uploadImage(file, 'inline');
+      const altText = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Article image';
+      const markdownImage = `\n![${altText}](${publicUrl})\n`;
+
+      const textarea = contentTextareaRef.current;
+      if (textarea) {
+        const start = textarea.selectionStart ?? formValues.content.length;
+        const end = textarea.selectionEnd ?? formValues.content.length;
+        setFormValues((prev) => ({
+          ...prev,
+          content: prev.content.slice(0, start) + markdownImage + prev.content.slice(end)
+        }));
+      } else {
+        setFormValues((prev) => ({
+          ...prev,
+          content: (prev.content || '') + markdownImage
+        }));
+      }
+    } catch (err) {
+      setUploadError(err.message || 'Inline image upload failed.');
+    } finally {
+      setUploadingContentImage(false);
+    }
+  };
+
   // Save (Create/Update) Post
   const handleSavePost = async (e) => {
     e.preventDefault();
     if (!formValues.title.trim() || !formValues.summary.trim()) return;
+
+    if (formValues.coverImage && formValues.coverImage.trim().startsWith('data:image/')) {
+      setUploadError('Base64 images are not allowed. Please use "Upload from Device" to save to cloud storage.');
+      return;
+    }
 
     const todayDate = new Date().toLocaleDateString('en-US', {
       month: 'long',
@@ -335,7 +409,7 @@ export default function Blog() {
         tags: parsedTags
       } : p);
       setPosts(updated);
-      localStorage.setItem('labour_blog_posts', JSON.stringify(updated));
+      safeCachePosts(updated);
     } else {
       let createdId = Date.now();
       if (isSupabaseConfigured()) {
@@ -354,7 +428,7 @@ export default function Blog() {
       };
       const updated = [newPost, ...posts];
       setPosts(updated);
-      localStorage.setItem('labour_blog_posts', JSON.stringify(updated));
+      safeCachePosts(updated);
     }
 
     setShowPublishModal(false);
@@ -373,7 +447,7 @@ export default function Blog() {
       }
       const filtered = posts.filter(p => p.id !== id);
       setPosts(filtered);
-      localStorage.setItem('labour_blog_posts', JSON.stringify(filtered));
+      safeCachePosts(filtered);
     }
   };
 
@@ -703,24 +777,11 @@ export default function Blog() {
                   </div>
                 </div>
 
-                {featuredPost.coverImage && (
-                  <div style={{ borderRadius: '14px', overflow: 'hidden', height: '230px', boxShadow: '0 8px 24px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', background: '#09090B' }}>
-                    <img 
-                      src={formatImageUrl(featuredPost.coverImage)} 
-                      alt={featuredPost.title} 
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        const driveMatch = (featuredPost.coverImage || '').match(/(?:\/d\/|id=|\/file\/d\/)([a-zA-Z0-9_-]+)/);
-                        if (driveMatch && !e.target.dataset.retried) {
-                          e.target.dataset.retried = 'true';
-                          e.target.src = `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1600`;
-                        } else {
-                          e.target.style.display = 'none';
-                        }
-                      }}
-                    />
-                  </div>
-                )}
+                <BlogCardThumbnail
+                  post={featuredPost}
+                  height="240px"
+                  variant="spotlight"
+                />
               </div>
             </div>
           </section>
@@ -799,21 +860,8 @@ export default function Blog() {
                   )}
 
                   <div>
-                    {/* Card Thumbnail (Image or Gradient Fallback) */}
-                    <div style={{
-                      height: '175px',
-                      background: post.coverImage ? `url("${formatImageUrl(post.coverImage)}") center/cover no-repeat` : 'linear-gradient(135deg, #09090B 0%, #2563EB 100%)',
-                      position: 'relative',
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      padding: '1rem'
-                    }}>
-                      {!post.coverImage && (
-                        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                          Labour Edu Directive
-                        </div>
-                      )}
-                    </div>
+                    {/* Card Thumbnail (Cover Image, First Post Image, or Gradient Fallback) */}
+                    <BlogCardThumbnail post={post} height="195px" variant="card" />
 
                     <div style={{ padding: '1.5rem 1.5rem 1rem' }}>
                       {/* Meta Pills */}
@@ -1049,16 +1097,70 @@ export default function Blog() {
                 </div>
               </div>
 
+              {uploadError && (
+                <div style={{
+                  marginBottom: '1.25rem',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '10px',
+                  background: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  color: '#B91C1C',
+                  fontSize: '0.84rem',
+                  fontWeight: 500
+                }}>
+                  {uploadError}
+                </div>
+              )}
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div className="form-group">
-                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem' }}>Cover Image URL (Optional)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', margin: 0 }}>Cover Image (Optional)</label>
+                    <button
+                      type="button"
+                      disabled={uploadingCover}
+                      onClick={() => coverFileInputRef.current?.click()}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '3px 10px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        borderRadius: '6px',
+                        border: '1px solid #BFDBFE',
+                        background: '#EFF6FF',
+                        color: '#2563EB',
+                        cursor: uploadingCover ? 'wait' : 'pointer'
+                      }}
+                    >
+                      <Upload size={12} />
+                      {uploadingCover ? 'Uploading...' : 'Upload from Device'}
+                    </button>
+                    <input
+                      ref={coverFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCoverImageUpload}
+                      style={{ display: 'none' }}
+                    />
+                  </div>
                   <input
                     type="text"
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="Upload from device or paste image URL..."
                     value={formValues.coverImage}
                     onChange={(e) => setFormValues({ ...formValues, coverImage: e.target.value })}
                     className="form-control"
                   />
+                  {formValues.coverImage && (
+                    <div style={{ marginTop: '0.5rem', position: 'relative', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E8F0', height: '84px', background: '#F8FAFC' }}>
+                      <img
+                        src={formatImageUrl(formValues.coverImage)}
+                        alt="Cover preview"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -1097,10 +1199,41 @@ export default function Blog() {
               </div>
 
               <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-                <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem' }}>
-                  Full Article Content (Markdown format, supports :::tip, :::warning, :::info, :::policy, tables)
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                  <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem', margin: 0 }}>
+                    Full Article Content (Markdown format, supports :::tip, :::warning, :::info, :::policy, tables)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={uploadingContentImage}
+                    onClick={() => contentFileInputRef.current?.click()}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '4px 10px',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      borderRadius: '6px',
+                      border: '1px solid #BFDBFE',
+                      background: '#EFF6FF',
+                      color: '#2563EB',
+                      cursor: uploadingContentImage ? 'wait' : 'pointer'
+                    }}
+                  >
+                    <ImageIcon size={13} />
+                    {uploadingContentImage ? 'Uploading Image...' : 'Upload & Insert Image'}
+                  </button>
+                  <input
+                    ref={contentFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleContentImageUpload}
+                    style={{ display: 'none' }}
+                  />
+                </div>
                 <textarea
+                  ref={contentTextareaRef}
                   rows="8"
                   placeholder="Full markdown text..."
                   value={formValues.content}

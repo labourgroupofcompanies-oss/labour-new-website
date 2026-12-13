@@ -41,4 +41,36 @@ export function formatImageUrl(url) {
   return trimmed;
 }
 
+/**
+ * Extracts the first image URL from markdown (![alt](url)) or HTML (<img src="url">) post content.
+ */
+export function extractFirstImageFromContent(content) {
+  if (!content || typeof content !== 'string') return '';
+
+  // 1. Markdown image: ![alt](url "optional title")
+  const mdMatch = content.match(/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/);
+  if (mdMatch && mdMatch[1]) {
+    return mdMatch[1].trim();
+  }
+
+  // 2. HTML <img src="...">
+  const htmlMatch = content.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (htmlMatch && htmlMatch[1]) {
+    return htmlMatch[1].trim();
+  }
+
+  return '';
+}
+
+/**
+ * Resolves the best thumbnail image URL for a blog post card:
+ * prefers explicit coverImage / cover_image, then falls back to the first image inside post content.
+ */
+export function getPostThumbnailUrl(post) {
+  if (!post) return '';
+  const explicit = (post.coverImage || post.cover_image || '').trim();
+  if (explicit) return explicit;
+  return extractFirstImageFromContent(post.content);
+}
+
 export default formatImageUrl;

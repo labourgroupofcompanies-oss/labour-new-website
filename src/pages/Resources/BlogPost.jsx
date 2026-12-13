@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import SEO from '../../components/SEO';
 import BlogMarkdown from '../../components/BlogMarkdown';
+import BlogCardThumbnail from '../../components/BlogCardThumbnail';
 import { blogApi, isSupabaseConfigured } from '../../lib/supabase';
 import { DEFAULT_BLOG_POSTS } from '../../data/defaultBlogPosts';
 import { formatImageUrl } from '../../lib/formatImageUrl';
@@ -697,27 +698,31 @@ export default function BlogPost() {
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    padding: '1.5rem',
+                    overflow: 'hidden',
                     cursor: 'pointer'
                   }}
                   onClick={() => navigate(`/blog/${rel.slug || rel.id}`)}
                 >
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.75rem' }}>
-                      <span style={{ color: '#2563EB', fontWeight: 700, textTransform: 'uppercase' }}>{rel.category}</span>
-                      <span>{rel.readTime}</span>
+                    <BlogCardThumbnail post={rel} height="150px" variant="card" />
+
+                    <div style={{ padding: '1.25rem 1.35rem 0.5rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.65rem' }}>
+                        <span style={{ color: '#2563EB', fontWeight: 700, textTransform: 'uppercase' }}>{rel.category}</span>
+                        <span>{rel.readTime}</span>
+                      </div>
+
+                      <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#09090B', lineHeight: '1.4', marginBottom: '0.65rem' }}>
+                        {rel.title}
+                      </h4>
+
+                      <p style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: '1.6', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {rel.summary}
+                      </p>
                     </div>
-
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#09090B', lineHeight: '1.4', marginBottom: '0.75rem' }}>
-                      {rel.title}
-                    </h4>
-
-                    <p style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: '1.6', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {rel.summary}
-                    </p>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #F1F5F9', paddingTop: '0.85rem', marginTop: '1.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #F1F5F9', padding: '0.85rem 1.35rem', marginTop: '0.75rem', background: '#FAFAFA' }}>
                     <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{rel.date}</span>
                     <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2563EB', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       Read <ArrowRight size={12} />

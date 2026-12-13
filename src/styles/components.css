@@ -1,4 +1,4 @@
-/* Sticky Navbar Glassmorphism */
+﻿/* Sticky Navbar Glassmorphism */
 .navbar {
   position: fixed;
   top: 0;
@@ -639,7 +639,7 @@
 
 
 /* ============================================================================
-   GAMES ARCADE HUB — POLISHED 3D GAME TILES & HERO DASHBOARD
+   GAMES ARCADE HUB â€” POLISHED 3D GAME TILES & HERO DASHBOARD
    ============================================================================ */
 .arcade-hub-shell {
   background:
@@ -724,3 +724,14 @@
   margin-bottom: 0.75rem;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
 }
+
+/* Blog Card Thumbnail Hover Polish */
+.blog-card-thumb-img {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card.hover-lift:hover .blog-card-thumb-img {
+  transform: scale(1.04);
+}
+
+
