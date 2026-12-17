@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
+import { SupportFundFooterBanner } from './SupportFundModal.jsx';
 
 export default function Footer() {
   return (
@@ -14,6 +15,8 @@ export default function Footer() {
       }}
     >
       <div className="container">
+        <SupportFundFooterBanner />
+
         <div
           style={{
             display: 'grid',

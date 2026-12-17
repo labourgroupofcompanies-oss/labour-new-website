@@ -26,6 +26,7 @@ import {
 import { buildAlternateLessonSet } from '../data/gesCurriculum';
 import { triggerCorrectBurst } from '../components/GameRewards';
 import InteractiveLessonLab from './InteractiveLessonLab';
+import { SupportFundLessonCard } from '../components/SupportFundModal';
 import { getLessonImageForLabel, TEACHER_AVATAR_IMG } from '../data/lessonImages';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -618,6 +619,54 @@ export default function LevelLessonStage({
         <span className="lab-meter-label">{meterPct}% Complete</span>
       </div>
 
+      {!loadingFreshSet && phase !== 'done' && (
+        <div className="lesson-stepper-row" aria-label="Lesson steps">
+          {cards.map((c, idx) => {
+            const isTeachActive = phase === 'teach' && cardIdx === idx;
+            const isCheckActive = phase === 'check' && cardIdx === idx;
+            const isActive = isTeachActive || isCheckActive;
+            const isDone = phase === 'lab' || cardIdx > idx;
+            return (
+              <span
+                key={idx}
+                className={`lesson-step-chip ${isActive ? 'active' : isDone ? 'done' : ''}`}
+              >
+                <i
+                  className={
+                    isDone
+                      ? 'fa-solid fa-circle-check'
+                      : isActive
+                      ? 'fa-solid fa-circle-dot'
+                      : 'fa-regular fa-circle'
+                  }
+                  aria-hidden="true"
+                />
+                {idx + 1}. {isCheckActive ? 'Quick Check' : `Card ${idx + 1}`}
+              </span>
+            );
+          })}
+          {!skipLab && (
+            <span
+              className={`lesson-step-chip ${
+                phase === 'lab' ? 'active' : labDone ? 'done' : ''
+              }`}
+            >
+              <i
+                className={
+                  labDone && phase !== 'lab'
+                    ? 'fa-solid fa-circle-check'
+                    : phase === 'lab'
+                    ? 'fa-solid fa-circle-dot'
+                    : 'fa-regular fa-circle'
+                }
+                aria-hidden="true"
+              />
+              Hands-On Lab
+            </span>
+          )}
+        </div>
+      )}
+
       {/* ==================== LOADING NEW LESSON SET ==================== */}
       {loadingFreshSet && (
         <div className="journey-lesson-done" style={{ padding: '2.5rem 1.5rem' }}>
@@ -1000,6 +1049,7 @@ export default function LevelLessonStage({
               <ArrowRight size={17} />
             </button>
           </div>
+          <SupportFundLessonCard />
         </div>
       )}
     </div>

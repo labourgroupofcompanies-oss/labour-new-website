@@ -3,6 +3,87 @@
 
 const PROFILE_KEY = 'labour_game_profile_v1';
 const GROUPS_KEY = 'labour_game_groups_v1';
+const REMEMBERED_PROFILES_KEY = 'labour_game_remembered_profiles_v1';
+const PLAYER_COOKIE_NAME = 'labour_player_code';
+
+export function normalizePhoneContact(raw) {
+  return String(raw || '')
+    .replace(/[^\d+]/g, '')
+    .trim()
+    .slice(0, 16);
+}
+
+export function isValidPhoneContact(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  return digits.length >= 9 && digits.length <= 15;
+}
+
+function setPlayerCookie(saveCode) {
+  if (typeof document === 'undefined' || !saveCode || saveCode === 'STUDENT') return;
+  try {
+    const maxAge = 60 * 60 * 24 * 365; // 1 year
+    document.cookie = `${PLAYER_COOKIE_NAME}=${encodeURIComponent(
+      saveCode
+    )}; max-age=${maxAge}; path=/; SameSite=Lax`;
+  } catch {
+    // ignore cookie errors
+  }
+}
+
+export function getPlayerCookie() {
+  if (typeof document === 'undefined') return '';
+  try {
+    const parts = document.cookie.split(';');
+    for (let i = 0; i < parts.length; i += 1) {
+      const [k, ...rest] = parts[i].trim().split('=');
+      if (k === PLAYER_COOKIE_NAME) {
+        return decodeURIComponent(rest.join('=') || '').trim();
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+export function getRememberedProfiles() {
+  try {
+    const raw = localStorage.getItem(REMEMBERED_PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function upsertRememberedProfile(profile) {
+  if (!profile?.onboarded) return;
+  const code = makePlayerIdFromName(profile.name || profile.saveCode);
+  if (!code || code === 'STUDENT') return;
+  try {
+    const list = getRememberedProfiles().filter((item) => item.saveCode !== code);
+    list.unshift({
+      saveCode: code,
+      name: profile.name,
+      schoolClass: profile.schoolClass || 'Basic 1',
+      phone: profile.phone || '',
+      avatarId: profile.avatarId || 'cadet',
+      xp: Number(profile.xp) || 0,
+      coins: Number(profile.coins) || 0,
+      lastSeen: Date.now(),
+    });
+    localStorage.setItem(REMEMBERED_PROFILES_KEY, JSON.stringify(list.slice(0, 8)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getPlayerMagicLink(profile) {
+  const code = makePlayerIdFromName(profile?.name || profile?.saveCode);
+  if (typeof window === 'undefined' || !code || code === 'STUDENT') return '';
+  return `${window.location.origin}/learn?player=${encodeURIComponent(code)}`;
+}
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://qyavwtumduldesrajvzm.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_etvCCbykjKm4I7qRFF8hIw_OJ_fk70d';
@@ -95,7 +176,8 @@ export function loadProfile() {
     saveCode: 'STUDENT',
     onboarded: false,
     name: 'Student',
-    schoolClass: 'JHS 1',
+    phone: '',
+    schoolClass: 'Basic 1',
     gameSpeed: 'normal',
     groupCode: 'EAGLES',
     groupName: 'Red House – Eagles',
@@ -132,6 +214,9 @@ export function loadProfile() {
     }
     if (!merged.highScores || typeof merged.highScores !== 'object') {
       merged.highScores = {};
+    }
+    if (!merged.phone && merged.highScores.__phone) {
+      merged.phone = String(merged.highScores.__phone);
     }
     const cloudJourney = merged.highScores.__journey;
     const rawJourney = merged.journeyProgress && typeof merged.journeyProgress === 'object'
@@ -188,12 +273,24 @@ export function spendCoins(amount) {
 }
 
 export function saveProfile(profile) {
+  const next = { ...profile };
+  if (next.phone) {
+    next.phone = normalizePhoneContact(next.phone);
+    next.highScores = {
+      ...(next.highScores && typeof next.highScores === 'object' ? next.highScores : {}),
+      __phone: next.phone,
+    };
+  }
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
   } catch {
     // ignore storage errors
   }
-  return profile;
+  if (next.onboarded && next.saveCode && next.saveCode !== 'STUDENT') {
+    setPlayerCookie(next.saveCode);
+    upsertRememberedProfile(next);
+  }
+  return next;
 }
 
 export function loadGroups() {
@@ -915,8 +1012,35 @@ export async function syncPlayerToSupabase(profileInput) {
     return { ok: false, reason: 'Cloud sync not configured' };
   }
   const cleanCode = makePlayerIdFromName(profile.name || profile.saveCode);
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/game_players?on_conflict=save_code`, {
+  const cleanPhone = normalizePhoneContact(profile.phone || profile.highScores?.__phone || '');
+  const highScoresPayload = {
+    ...(profile.highScores && typeof profile.highScores === 'object' ? profile.highScores : {}),
+    ...(cleanPhone ? { __phone: cleanPhone } : {}),
+  };
+
+  const baseBody = {
+    save_code: cleanCode,
+    name: profile.name || 'Student',
+    school_class: profile.schoolClass || 'Basic 1',
+    game_speed: profile.gameSpeed || 'normal',
+    xp: Number(profile.xp) || 0,
+    coins: Number(profile.coins) || 0,
+    avatar_id: profile.avatarId || 'cadet',
+    unlocked_avatars: Array.isArray(profile.unlockedAvatars) ? profile.unlockedAvatars : ['cadet'],
+    high_scores: highScoresPayload,
+    streak: Number(profile.streak) || 1,
+    rounds_played: Number(profile.roundsPlayed) || 0,
+    total_correct: Number(profile.totalCorrect) || 0,
+    total_answered: Number(profile.totalAnswered) || 0,
+    group_code: profile.groupCode || 'EAGLES',
+    group_name: profile.groupName || 'Red House – Eagles',
+    last_played_date: profile.lastPlayedDate || '',
+    last_daily_date: profile.lastDailyDate || '',
+    updated_at: new Date().toISOString(),
+  };
+
+  const postPayload = (body) =>
+    fetch(`${SUPABASE_URL}/rest/v1/game_players?on_conflict=save_code`, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_ANON_KEY,
@@ -924,27 +1048,15 @@ export async function syncPlayerToSupabase(profileInput) {
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates',
       },
-      body: JSON.stringify({
-        save_code: cleanCode,
-        name: profile.name || 'Student',
-        school_class: profile.schoolClass || 'JHS 1',
-        game_speed: profile.gameSpeed || 'normal',
-        xp: Number(profile.xp) || 0,
-        coins: Number(profile.coins) || 0,
-        avatar_id: profile.avatarId || 'cadet',
-        unlocked_avatars: Array.isArray(profile.unlockedAvatars) ? profile.unlockedAvatars : ['cadet'],
-        high_scores: profile.highScores || {},
-        streak: Number(profile.streak) || 1,
-        rounds_played: Number(profile.roundsPlayed) || 0,
-        total_correct: Number(profile.totalCorrect) || 0,
-        total_answered: Number(profile.totalAnswered) || 0,
-        group_code: profile.groupCode || 'EAGLES',
-        group_name: profile.groupName || 'Red House – Eagles',
-        last_played_date: profile.lastPlayedDate || '',
-        last_daily_date: profile.lastDailyDate || '',
-        updated_at: new Date().toISOString(),
-      }),
+      body: JSON.stringify(body),
     });
+
+  try {
+    let res = await postPayload({ ...baseBody, phone: cleanPhone });
+    // Safe fallback if the `phone` column has not been added via SQL migration yet
+    if (!res.ok && res.status === 400) {
+      res = await postPayload(baseBody);
+    }
     if (!res.ok) {
       return { ok: false, reason: 'Could not reach cloud save table yet.' };
     }
@@ -980,11 +1092,15 @@ export async function restorePlayerFromSupabase(rawName) {
       return { ok: false, notFound: true, reason: `No saved profile found for "${rawName}".` };
     }
     const r = rows[0];
+    const restoredPhone = normalizePhoneContact(
+      r.phone || (r.high_scores && typeof r.high_scores === 'object' ? r.high_scores.__phone : '')
+    );
     const restored = saveProfile({
       saveCode: r.save_code,
       onboarded: true,
       name: r.name || rawName.trim(),
-      schoolClass: r.school_class || 'JHS 1',
+      phone: restoredPhone,
+      schoolClass: r.school_class || 'Basic 1',
       gameSpeed: r.game_speed || 'normal',
       xp: Number(r.xp) || 0,
       coins: Number(r.coins) || 0,
@@ -1010,39 +1126,228 @@ export async function restorePlayerFromSupabase(rawName) {
   }
 }
 
-/**
- * Zero-stress Name + Class login/onboarding:
- * If this player's name already exists in Supabase, restores all their Coins, XP & Avatars;
- * otherwise creates a new profile under their name and saves it to the cloud!
- */
-export async function signInOrCreateByName(rawName, schoolClass = 'JHS 1') {
-  const cleanName = String(rawName || '').trim() || 'Student';
-  const playerId = makePlayerIdFromName(cleanName);
+function buildNameSuggestions(rawName) {
+  const base = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  if (!base) return [];
+  const randA = Math.floor(10 + Math.random() * 89);
+  const randB = Math.floor(100 + Math.random() * 899);
+  return [`${base} ${randA}`, `${base} Star`, `${base} ${randB}`];
+}
 
-  // 1. Check if this player already has cloud progress under their name
+export async function checkNameAvailability(rawName) {
+  const cleanName = String(rawName || '').trim();
+  const cleanCode = makePlayerIdFromName(cleanName);
+  if (!cleanName || cleanCode === 'STUDENT') {
+    return { ok: false, available: false, reason: 'Please enter a valid name.' };
+  }
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return { ok: true, available: true };
+  }
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/game_players?save_code=eq.${encodeURIComponent(cleanCode)}&select=save_code,name,school_class&limit=1`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (!res.ok) return { ok: true, available: true };
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      return {
+        ok: true,
+        available: false,
+        existing: rows[0],
+        suggestions: buildNameSuggestions(cleanName),
+      };
+    }
+    return { ok: true, available: true };
+  } catch {
+    return { ok: true, available: true };
+  }
+}
+
+/**
+ * Registers a brand-new unique learner account (Unique Name + Class + Parent/Guardian Phone for SMS).
+ * Prevents accidentally overwriting an existing learner's account.
+ */
+export async function registerUniquePlayer({ name, schoolClass = 'Basic 1', phone = '' }) {
+  const cleanName = String(name || '').trim();
+  const cleanCode = makePlayerIdFromName(cleanName);
+  const cleanPhone = normalizePhoneContact(phone);
+
+  if (!cleanName || cleanCode === 'STUDENT') {
+    return { ok: false, reason: 'Please enter your name to create your account.' };
+  }
+
+  const avail = await checkNameAvailability(cleanName);
+  if (avail.ok && !avail.available) {
+    return {
+      ok: false,
+      taken: true,
+      existing: avail.existing,
+      suggestions: avail.suggestions || buildNameSuggestions(cleanName),
+      reason: `"${cleanName}" is already registered! Pick a unique name below, or tap "Sign In" if that's your account.`,
+    };
+  }
+
+  const freshProfile = saveProfile({
+    saveCode: cleanCode,
+    onboarded: true,
+    name: cleanName,
+    phone: cleanPhone,
+    schoolClass: schoolClass || 'Basic 1',
+    gameSpeed: 'normal',
+    groupCode: 'EAGLES',
+    groupName: 'Red House – Eagles',
+    xp: 0,
+    coins: 40,
+    avatarId: 'cadet',
+    unlockedAvatars: ['cadet'],
+    highScores: cleanPhone ? { __phone: cleanPhone } : {},
+    journeyProgress: { maths: {}, english: {} },
+    roundsPlayed: 0,
+    totalCorrect: 0,
+    totalAnswered: 0,
+    streak: 1,
+    lastPlayedDate: '',
+    lastDailyDate: '',
+  });
+  await syncPlayerToSupabase(freshProfile);
+  return { ok: true, restored: false, profile: freshProfile };
+}
+
+/**
+ * Sign in to an existing unique account by name (or saveCode) without overwriting it.
+ */
+export async function signInExistingPlayer(rawName, optionalPhone = '') {
+  const cleanName = String(rawName || '').trim();
+  if (!cleanName) {
+    return { ok: false, reason: 'Please enter your registered name.' };
+  }
   const cloudRes = await restorePlayerFromSupabase(cleanName);
   if (cloudRes.ok && cloudRes.profile) {
+    const cleanPhone = normalizePhoneContact(optionalPhone);
+    if (cleanPhone && cleanPhone !== cloudRes.profile.phone) {
+      const updated = saveProfile({ ...cloudRes.profile, phone: cleanPhone });
+      syncPlayerToSupabase(updated);
+      return { ok: true, restored: true, profile: updated };
+    }
+    return cloudRes;
+  }
+
+  // Offline fallback: check local remembered profiles on this device
+  const code = makePlayerIdFromName(cleanName);
+  const remembered = getRememberedProfiles().find((p) => p.saveCode === code);
+  if (remembered) {
+    const localCur = loadProfile();
+    if (localCur.saveCode === code) {
+      return { ok: true, restored: true, profile: saveProfile({ ...localCur, onboarded: true }) };
+    }
+    const restoredLocal = saveProfile({
+      ...localCur,
+      saveCode: remembered.saveCode,
+      name: remembered.name,
+      schoolClass: remembered.schoolClass || 'Basic 1',
+      phone: remembered.phone || normalizePhoneContact(optionalPhone),
+      avatarId: remembered.avatarId || 'cadet',
+      xp: Number(remembered.xp) || 0,
+      coins: Number(remembered.coins) || 40,
+      onboarded: true,
+    });
+    return { ok: true, restored: true, profile: restoredLocal };
+  }
+
+  return {
+    ok: false,
+    notFound: true,
+    reason: `We couldn't find an account named "${cleanName}". Check the spelling or switch to "Create New Account".`,
+  };
+}
+
+/**
+ * Automatically restores & silently syncs the learner's account on `/learn` load:
+ * 1) Magic Link (?player=CODE) -> restores immediately and remembers this device
+ * 2) Already onboarded in localStorage -> silently refreshes latest cloud progress
+ * 3) localStorage cleared but long-lived cookie exists -> restores automatically without asking again!
+ */
+export async function autoRestoreRememberedPlayer(urlPlayerCode = '') {
+  const cleanUrlCode = makePlayerIdFromName(urlPlayerCode);
+  if (urlPlayerCode && cleanUrlCode && cleanUrlCode !== 'STUDENT') {
+    const res = await restorePlayerFromSupabase(cleanUrlCode);
+    if (res.ok && res.profile) {
+      return { restored: true, source: 'magic-link', profile: res.profile };
+    }
+  }
+
+  const local = loadProfile();
+  if (local.onboarded && local.saveCode && local.saveCode !== 'STUDENT') {
+    setPlayerCookie(local.saveCode);
+    upsertRememberedProfile(local);
+    // Silent background cloud refresh (only overwrite if cloud has >= local XP so we never lose offline gains)
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/game_players?save_code=eq.${encodeURIComponent(local.saveCode)}&select=*&limit=1`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          const r = rows[0];
+          const cloudXp = Number(r.xp) || 0;
+          const localXp = Number(local.xp) || 0;
+          if (cloudXp > localXp) {
+            const synced = await restorePlayerFromSupabase(local.saveCode);
+            if (synced.ok && synced.profile) {
+              return { restored: true, source: 'cloud-refresh', profile: synced.profile };
+            }
+          } else {
+            syncPlayerToSupabase(local);
+          }
+        } else {
+          syncPlayerToSupabase(local);
+        }
+      }
+    } catch {
+      // stay offline seamlessly
+    }
+    return { restored: false, source: 'local', profile: local };
+  }
+
+  // Fallback: localStorage was cleared, check 1-year cookie!
+  const cookieCode = getPlayerCookie();
+  if (cookieCode && cookieCode !== 'STUDENT') {
+    const res = await restorePlayerFromSupabase(cookieCode);
+    if (res.ok && res.profile) {
+      return { restored: true, source: 'cookie', profile: res.profile };
+    }
+  }
+
+  return { restored: false, source: 'none', profile: local };
+}
+
+/**
+ * Legacy helper kept for backwards compatibility
+ */
+export async function signInOrCreateByName(rawName, schoolClass = 'Basic 1', phone = '') {
+  const existingRes = await signInExistingPlayer(rawName, phone);
+  if (existingRes.ok && existingRes.profile) {
     const merged = saveProfile({
-      ...cloudRes.profile,
-      name: cleanName,
-      schoolClass: schoolClass || cloudRes.profile.schoolClass || 'JHS 1',
+      ...existingRes.profile,
+      schoolClass: schoolClass || existingRes.profile.schoolClass || 'Basic 1',
       onboarded: true,
     });
     syncPlayerToSupabase(merged);
     return { ok: true, restored: true, profile: merged };
   }
-
-  // 2. Otherwise start a new player profile with their Name as their unique ID
-  const existing = loadProfile();
-  const created = saveProfile({
-    ...existing,
-    saveCode: playerId,
-    name: cleanName,
-    schoolClass: schoolClass || existing.schoolClass || 'JHS 1',
-    onboarded: true,
-  });
-  syncPlayerToSupabase(created);
-  return { ok: true, restored: false, profile: created };
+  return registerUniquePlayer({ name: rawName, schoolClass, phone });
 }
 
 /* ============================================================================

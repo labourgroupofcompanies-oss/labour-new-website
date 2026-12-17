@@ -1,5 +1,23 @@
 import React, { useEffect, useRef, useState, useCallback, useId } from 'react';
 
+const FS_HINT_STORAGE_KEY = 'labour_video_fs_hint_seen_v1';
+
+function hasSeenFsHint() {
+  try {
+    return localStorage.getItem(FS_HINT_STORAGE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markFsHintSeen() {
+  try {
+    localStorage.setItem(FS_HINT_STORAGE_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function formatTime(secs) {
   const safe = Math.max(0, Math.floor(Number(secs) || 0));
   const m = Math.floor(safe / 60);
@@ -9,10 +27,11 @@ function formatTime(secs) {
 
 /**
  * Kid-safe YouTube Player:
- * - Renders the YouTube <iframe> directly in JSX so the video always shows immediately
- * - Uses YouTube's official postMessage API for Play/Pause/Restart/Mute + live time/state tracking
+ * - Responsive viewport-fitted 16:9 frame (never clipped on laptops, full-width on phones)
+ * - Uses YouTube's official postMessage API for Play/Pause/Seek/Restart/Mute + live time/state tracking
  * - Blocks all clicks on the YouTube iframe (no "More videos", title links, or end-screen suggestions)
  * - Intercepts 0.6s before the end (and on state === 0) to immediately cover the frame and advance
+ * - Fullscreen / Expanded toggle keeps the click-shield & kid-safe controls active
  */
 export default function KidSafeYouTubePlayer({
   youtubeId,
@@ -21,6 +40,7 @@ export default function KidSafeYouTubePlayer({
   onEnded,
 }) {
   const domId = useId().replace(/:/g, '');
+  const wrapperRef = useRef(null);
   const iframeRef = useRef(null);
   const endedFiredRef = useRef(false);
   const onEndedRef = useRef(onEnded);
@@ -31,6 +51,9 @@ export default function KidSafeYouTubePlayer({
   const [muted, setMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isExpandedFallback, setIsExpandedFallback] = useState(false);
+  const [showFsHint, setShowFsHint] = useState(() => !hasSeenFsHint());
 
   const sendCommand = useCallback((func, args = []) => {
     const win = iframeRef.current?.contentWindow;
@@ -69,6 +92,29 @@ export default function KidSafeYouTubePlayer({
     setDuration(0);
   }, [youtubeId, autoPlay]);
 
+  // Fullscreen change listener
+  useEffect(() => {
+    const handleFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === wrapperRef.current));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isExpandedFallback) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsExpandedFallback(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isExpandedFallback]);
+
   // Listen to YouTube postMessage events (infoDelivery & onStateChange)
   useEffect(() => {
     const handleMessage = (event) => {
@@ -78,7 +124,6 @@ export default function KidSafeYouTubePlayer({
       ) {
         return;
       }
-      // Make sure message comes from THIS iframe
       if (iframeRef.current && event.source !== iframeRef.current.contentWindow) {
         return;
       }
@@ -175,6 +220,16 @@ export default function KidSafeYouTubePlayer({
     }
   };
 
+  const handleRewind10 = () => {
+    endedFiredRef.current = false;
+    setEnded(false);
+    const nextTime = Math.max(0, currentTime - 10);
+    setCurrentTime(nextTime);
+    sendCommand('seekTo', [nextTime, true]);
+    sendCommand('playVideo');
+    setPlaying(true);
+  };
+
   const handleRestart = () => {
     endedFiredRef.current = false;
     setEnded(false);
@@ -194,6 +249,63 @@ export default function KidSafeYouTubePlayer({
     }
   };
 
+  const handleSeek = (e) => {
+    if (duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = Math.min(0.98, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const targetTime = pct * duration;
+    endedFiredRef.current = false;
+    setEnded(false);
+    setCurrentTime(targetTime);
+    sendCommand('seekTo', [targetTime, true]);
+  };
+
+  useEffect(() => {
+    if (!showFsHint || !playing) return undefined;
+    const timer = setTimeout(() => {
+      setShowFsHint(false);
+      markFsHintSeen();
+    }, 8500);
+    return () => clearTimeout(timer);
+  }, [showFsHint, playing]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (showFsHint) {
+      setShowFsHint(false);
+      markFsHintSeen();
+    }
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+
+    if (isExpandedFallback) {
+      setIsExpandedFallback(false);
+      return;
+    }
+
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {
+        setIsExpandedFallback(false);
+      }
+      return;
+    }
+
+    try {
+      if (wrapper.requestFullscreen) {
+        await wrapper.requestFullscreen();
+      } else if (wrapper.webkitRequestFullscreen) {
+        wrapper.webkitRequestFullscreen();
+      } else {
+        setIsExpandedFallback(true);
+      }
+    } catch {
+      setIsExpandedFallback(true);
+    }
+  }, [isExpandedFallback, showFsHint]);
+
   const originParam =
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
   const embedSrc = `https://www.youtube.com/embed/${encodeURIComponent(
@@ -202,223 +314,142 @@ export default function KidSafeYouTubePlayer({
     autoPlay ? '&autoplay=1' : ''
   }${originParam}`;
 
+  const isExpanded = isFullscreen || isExpandedFallback;
   const progressPct = duration > 0 ? Math.min(100, Math.round((currentTime / duration) * 100)) : 0;
 
   return (
-    <div
-      style={{
-        borderRadius: 16,
-        overflow: 'hidden',
-        border: '1px solid #e2e8f0',
-        background: '#0f172a',
-        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)',
-      }}
-    >
-      {/* 16:9 Video Frame with Full Click-Shield (blocks all YouTube overlays & suggestions) */}
+    <div className="kid-video-stage">
       <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          aspectRatio: '16 / 9',
-          background: '#0f172a',
-          overflow: 'hidden',
-        }}
+        ref={wrapperRef}
+        className={`kid-video-shell ${isExpanded ? 'is-expanded' : ''}`}
       >
-        <iframe
-          ref={iframeRef}
-          id={`yt-player-${domId}`}
-          src={embedSrc}
-          title={title}
-          onLoad={handleIframeLoad}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            pointerEvents: 'none',
-          }}
-        />
+        {/* 16:9 Video Frame with Full Click-Shield (blocks all YouTube overlays & suggestions) */}
+        <div className="kid-video-frame">
+          <iframe
+            ref={iframeRef}
+            id={`yt-player-${domId}`}
+            src={embedSrc}
+            title={title}
+            onLoad={handleIframeLoad}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="kid-video-media"
+          />
 
-        {/* Interactive Click-Shield Overlay: taps toggle Play/Pause instead of hitting YouTube UI */}
-        <button
-          type="button"
-          onClick={handleTogglePlay}
-          aria-label={playing ? 'Pause video' : 'Play video'}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 5,
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            padding: 0,
-            cursor: 'pointer',
-            background: ended
-              ? 'rgba(15, 23, 42, 0.94)'
-              : !playing
-              ? 'rgba(15, 23, 42, 0.28)'
-              : 'transparent',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.65rem',
-            color: '#ffffff',
-            transition: 'background 0.2s ease',
-          }}
-        >
-          {ended ? (
-            <>
-              <span
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: '999px',
-                  background: '#16a34a',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.6rem',
-                  boxShadow: '0 8px 20px rgba(22, 163, 74, 0.4)',
-                }}
-              >
-                <i className="fa-solid fa-check" aria-hidden="true" />
-              </span>
-              <span style={{ fontWeight: 700, fontSize: '1rem' }}>
-                Video Complete! Moving to next...
-              </span>
-            </>
-          ) : !playing ? (
-            <span
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: '999px',
-                background: 'rgba(37, 99, 235, 0.95)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.55rem',
-                paddingLeft: 4,
-                boxShadow: '0 10px 26px rgba(15, 23, 42, 0.45)',
-              }}
-            >
-              <i className="fa-solid fa-play" aria-hidden="true" />
-            </span>
-          ) : null}
-        </button>
-      </div>
-
-      {/* Clean Custom Controls Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          padding: '0.7rem 0.95rem',
-          background: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
-        }}
-      >
-        <button
-          type="button"
-          onClick={handleTogglePlay}
-          aria-label={playing ? 'Pause' : 'Play'}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            border: 'none',
-            background: '#1d4ed8',
-            color: '#ffffff',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-        >
-          <i className={playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={handleRestart}
-          aria-label="Restart video"
-          title="Restart"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            border: '1px solid #e2e8f0',
-            background: '#f8fafc',
-            color: '#334155',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-        >
-          <i className="fa-solid fa-rotate-left" aria-hidden="true" />
-        </button>
-
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div
-            style={{
-              height: 6,
-              borderRadius: 999,
-              background: '#e2e8f0',
-              overflow: 'hidden',
-            }}
+          {/* Interactive Click-Shield Overlay: taps toggle Play/Pause instead of hitting YouTube UI */}
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label={playing ? 'Pause video' : 'Play video'}
+            className={`kid-video-overlay ${ended ? 'is-ended' : !playing ? 'is-paused' : ''}`}
           >
-            <div
-              style={{
-                width: `${progressPct}%`,
-                height: '100%',
-                borderRadius: 999,
-                background: '#2563eb',
-                transition: 'width 0.25s linear',
-              }}
-            />
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              color: '#64748b',
-            }}
-          >
-            <span>{formatTime(currentTime)}</span>
-            <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
-          </div>
+            {ended ? (
+              <>
+                <span className="kid-video-status-badge is-complete">
+                  <i className="fa-solid fa-check" aria-hidden="true" />
+                </span>
+                <span className="kid-video-status-text">
+                  Video Complete! Moving to next...
+                </span>
+              </>
+            ) : !playing ? (
+              <span className="kid-video-status-badge is-play">
+                <i className="fa-solid fa-play" aria-hidden="true" />
+              </span>
+            ) : null}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleMute}
-          aria-label={muted ? 'Unmute' : 'Mute'}
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            border: '1px solid #e2e8f0',
-            background: '#f8fafc',
-            color: '#334155',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-        >
-          <i className={muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'} aria-hidden="true" />
-        </button>
+        {/* Clean Custom Controls Bar */}
+        <div className="kid-video-controls">
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label={playing ? 'Pause' : 'Play'}
+            title={playing ? 'Pause' : 'Play'}
+            className="kid-video-btn primary"
+          >
+            <i className={playing ? 'fa-solid fa-pause' : 'fa-solid fa-play'} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRewind10}
+            aria-label="Replay last 10 seconds"
+            title="Back 10s"
+            className="kid-video-btn"
+          >
+            <i className="fa-solid fa-backward-step" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRestart}
+            aria-label="Restart video"
+            title="Restart"
+            className="kid-video-btn"
+          >
+            <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+          </button>
+
+          <div className="kid-video-progress-wrap">
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Video progress"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration || 0)}
+              aria-valuenow={Math.round(currentTime || 0)}
+              onClick={handleSeek}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') handleRewind10();
+              }}
+              className="kid-video-progress-track"
+            >
+              <div
+                className="kid-video-progress-fill"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="kid-video-time-row">
+              <span>{formatTime(currentTime)}</span>
+              <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+            title={muted ? 'Unmute' : 'Mute'}
+            className="kid-video-btn"
+          >
+            <i className={muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'} aria-hidden="true" />
+          </button>
+
+          <div className="kid-video-fs-wrap">
+            {showFsHint && !isExpanded && (
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="kid-video-fs-tooltip"
+                aria-label="Tap for full screen for a better experience"
+              >
+                <i className="fa-solid fa-expand" aria-hidden="true" />
+                Tap for Full Screen!
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label={isExpanded ? 'Exit fullscreen' : 'Fullscreen'}
+              title={isExpanded ? 'Exit fullscreen' : 'Fullscreen'}
+              className={`kid-video-btn ${showFsHint && !isExpanded ? 'is-fs-hint' : ''}`}
+            >
+              <i className={isExpanded ? 'fa-solid fa-compress' : 'fa-solid fa-expand'} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

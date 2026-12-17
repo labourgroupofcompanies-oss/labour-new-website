@@ -105,10 +105,11 @@ CREATE POLICY "Public upsert game_school_scores" ON public.game_school_scores FO
 CREATE POLICY "Public update game_school_scores" ON public.game_school_scores FOR UPDATE USING (true);
 
 
--- 6. Player Save Code Cloud Sync (no-account cross-device progress backup)
+-- 6. Player Save Code Cloud Sync (unique name + parent SMS contact + cross-device progress)
 CREATE TABLE IF NOT EXISTS public.game_players (
   save_code TEXT PRIMARY KEY,
   name TEXT NOT NULL DEFAULT 'Student',
+  phone TEXT DEFAULT '',
   school_class TEXT DEFAULT 'JHS 1',
   game_speed TEXT DEFAULT 'normal',
   xp INTEGER DEFAULT 0,
@@ -126,6 +127,9 @@ CREATE TABLE IF NOT EXISTS public.game_players (
   last_daily_date TEXT DEFAULT '',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Safe migration for existing databases: adds phone column for SMS updates if missing
+ALTER TABLE public.game_players ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';
 
 ALTER TABLE public.game_players ENABLE ROW LEVEL SECURITY;
 

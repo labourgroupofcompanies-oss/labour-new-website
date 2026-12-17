@@ -11,6 +11,7 @@ import BridgeDashRunner from '../games/BridgeDashRunner';
 import AvatarShop from '../games/AvatarShop';
 import DailyQuestsCard from '../games/DailyQuestsCard';
 import SaveCodeModal from '../games/SaveCodeModal';
+import SupportFundModal from '../components/SupportFundModal';
 import PlayerOnboardingModal from '../games/PlayerOnboardingModal';
 import LevelStageHub from '../games/LevelStageHub';
 import LevelLessonStage from '../games/LevelLessonStage';
@@ -51,6 +52,8 @@ import {
   advanceLessonSet,
   getCompletedEnglishTopics,
   markEnglishTopicCompleted,
+  autoRestoreRememberedPlayer,
+  getPlayerCookie,
 } from '../lib/gameStorage';
 
 const BAND_META = {
@@ -87,6 +90,15 @@ export default function Games() {
   const [loadingBossAi, setLoadingBossAi] = useState(false);
   const [bossIsAi, setBossIsAi] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
+  const [checkingAccount, setCheckingAccount] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('player')) return true;
+    const local = loadProfile();
+    if (!local.onboarded && getPlayerCookie()) return true;
+    return false;
+  });
   const [bannerToast, setBannerToast] = useState(null);
   const [lessonSetVersion, setLessonSetVersion] = useState(0);
 
@@ -136,21 +148,44 @@ export default function Games() {
   const levelInfo = getLevelInfo(profile.xp);
   const activeAvatar = getAvatarById(profile.avatarId);
 
-  useEffect(() => {
-    syncGroupsFromSupabase().then((synced) => {
-      if (synced) setGroups(synced);
-    });
-    syncSchoolsFromSupabase().then((synced) => {
-      if (synced) setSchools(synced);
-    });
-  }, []);
-
   const showToast = useCallback((msg, tone = 'success') => {
     setBannerToast({ msg, tone });
     setTimeout(() => {
       setBannerToast((prev) => (prev && prev.msg === msg ? null : prev));
     }, 5500);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const urlPlayer = params ? params.get('player') || '' : '';
+
+    autoRestoreRememberedPlayer(urlPlayer).then((res) => {
+      if (!active) return;
+      if (res?.profile && (res.restored || res.source === 'cloud-refresh')) {
+        setProfile(res.profile);
+        if (res.source === 'magic-link' || res.source === 'cookie') {
+          showToast(`Welcome back, ${res.profile.name}! Your account is loaded.`);
+        }
+      }
+      if (urlPlayer && typeof window !== 'undefined' && window.history?.replaceState) {
+        const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+      setCheckingAccount(false);
+    });
+
+    syncGroupsFromSupabase().then((synced) => {
+      if (active && synced) setGroups(synced);
+    });
+    syncSchoolsFromSupabase().then((synced) => {
+      if (active && synced) setSchools(synced);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   const handleToggleMute = () => {
     const next = toggleSoundMuted();
@@ -422,7 +457,7 @@ export default function Games() {
         customDesc="Simple, interactive Ghana Education Service (GES) English & Phonics lessons from Basic 1 to Basic 9 (BECE)."
       />
 
-      {!profile.onboarded && (
+      {!checkingAccount && !profile.onboarded && (
         <PlayerOnboardingModal
           profile={profile}
           onComplete={(updated) => {
@@ -439,6 +474,11 @@ export default function Games() {
           onClose={() => setShowSaveModal(false)}
         />
       )}
+
+      <SupportFundModal
+        open={showSupportModal}
+        onClose={() => setShowSupportModal(false)}
+      />
 
       <div className={`container journey-shell ${view !== 'map' ? 'locked-arena' : ''}`}>
         {view === 'map' && <InstallGamesAppBanner />}
@@ -505,6 +545,19 @@ export default function Games() {
               title="Cloud Save"
             >
               <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true" /> Save
+            </button>
+            <button
+              type="button"
+              className="learn-nav-btn"
+              onClick={() => setShowSupportModal(true)}
+              title="Support Development (MTN MoMo)"
+              style={{
+                borderColor: '#facc15',
+                background: '#fef9c3',
+                color: '#854d0e',
+              }}
+            >
+              <i className="fa-solid fa-heart" style={{ color: '#dc2626' }} aria-hidden="true" /> Support
             </button>
             <button
               type="button"

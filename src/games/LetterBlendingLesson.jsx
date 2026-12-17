@@ -3,6 +3,7 @@ import { playTone, isSoundMuted } from '../lib/gameAudio';
 import { speakText, stopSpeaking, isSpeechSupported } from '../lib/gameSpeech';
 import { triggerCorrectBurst, triggerGrandCelebration } from '../components/GameRewards';
 import KidSafeYouTubePlayer from '../components/KidSafeYouTubePlayer';
+import { SupportFundLessonCard } from '../components/SupportFundModal';
 
 const BLENDING_VIDEOS = [
   { id: 'b103-video-1', youtubeId: 'nAaXwVabpZk', title: 'Video 1: Letter Blending (CVC Words)' },
@@ -582,9 +583,42 @@ export default function LetterBlendingLesson({
       </div>
 
       {/* ==================== STEP 1: 6 YOUTUBE VIDEOS ==================== */}
+      {phase !== 'done' && (
+        <div className="lesson-stepper-row" aria-label="Lesson steps">
+          {[
+            { id: 'video', label: '1. Watch Videos' },
+            { id: 'mysteryBox', label: '2. Mystery Box' },
+            { id: 'rocketLaunch', label: '3. Rocket Launch' },
+          ].map((st) => {
+            const isActive = phase === st.id;
+            const isDone =
+              practicedSteps.has(st.id) ||
+              B103_STEP_ORDER.indexOf(phase) > B103_STEP_ORDER.indexOf(st.id);
+            return (
+              <span
+                key={st.id}
+                className={`lesson-step-chip ${isActive ? 'active' : isDone ? 'done' : ''}`}
+              >
+                <i
+                  className={
+                    isDone && !isActive
+                      ? 'fa-solid fa-circle-check'
+                      : isActive
+                      ? 'fa-solid fa-circle-dot'
+                      : 'fa-regular fa-circle'
+                  }
+                  aria-hidden="true"
+                />
+                {st.label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {phase === 'video' && currentVideo && (
         <div className="b103-card">
-          <div className="b103-banner blue">
+          <div className="b103-banner blue compact">
             <div>
               <span className="b103-badge">
                 <i className="fa-solid fa-video" aria-hidden="true" />
@@ -595,7 +629,7 @@ export default function LetterBlendingLesson({
           </div>
 
           <div className="b103-body">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            <div className="lesson-video-strip" role="tablist" aria-label="Lesson videos">
               {BLENDING_VIDEOS.map((vid, idx) => {
                 const isCurrent = idx === videoIdx;
                 const isWatched = watchedVideoIds.includes(vid.id);
@@ -603,28 +637,19 @@ export default function LetterBlendingLesson({
                   <button
                     key={vid.id}
                     type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
                     onClick={() => {
                       clearAdvanceTimer();
                       setAutoPlayVideo(true);
                       setVideoIdx(idx);
                     }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      padding: '0.38rem 0.78rem',
-                      borderRadius: 999,
-                      border: isCurrent ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                      background: isCurrent ? '#eff6ff' : isWatched ? '#f0fdf4' : '#ffffff',
-                      color: isCurrent ? '#1d4ed8' : isWatched ? '#15803d' : '#475569',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
+                    className={`lesson-video-pill ${isCurrent ? 'is-active' : ''} ${
+                      isWatched ? 'is-watched' : ''
+                    }`}
                   >
                     <i className={isWatched ? 'fa-solid fa-circle-check' : 'fa-solid fa-play'} aria-hidden="true" />
-                    {idx + 1}
+                    Video {idx + 1}
                   </button>
                 );
               })}
@@ -638,8 +663,8 @@ export default function LetterBlendingLesson({
               onEnded={handleVideoEnded}
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+            <div className="lesson-video-footer">
+              <span className="lesson-video-hint">
                 <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#2563eb', marginRight: 6 }} aria-hidden="true" />
                 Next video plays automatically when finished.
               </span>
@@ -931,6 +956,7 @@ export default function LetterBlendingLesson({
               {nextTopicLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </button>
           </div>
+          <SupportFundLessonCard />
         </div>
       )}
     </div>

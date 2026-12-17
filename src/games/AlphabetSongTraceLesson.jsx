@@ -21,6 +21,7 @@ import { speakText, stopSpeaking, isSpeechSupported } from '../lib/gameSpeech';
 import { triggerCorrectBurst, triggerGrandCelebration } from '../components/GameRewards';
 import AlphabetDrawing from '../components/AlphabetDrawings';
 import KidSafeLocalVideoPlayer from '../components/KidSafeLocalVideoPlayer';
+import { SupportFundLessonCard } from '../components/SupportFundModal';
 
 const ALPHABET_VIDEOS = [
   {
@@ -1420,9 +1421,44 @@ export default function AlphabetSongTraceLesson({
       </div>
 
       {/* ==================== PHASE 1: ALPHABET SONG VIDEOS ==================== */}
+      {phase !== 'done' && (
+        <div className="lesson-stepper-row" aria-label="Lesson steps">
+          {[
+            { id: 'video', label: '1. Watch' },
+            { id: 'recognize', label: '2. Recognize' },
+            { id: 'matchCase', label: '3. Match Case' },
+            { id: 'sortLetters', label: '4. Sort A–Z' },
+            { id: 'trace', label: '5. Trace' },
+          ].map((st) => {
+            const isActive = phase === st.id;
+            const isDone =
+              practicedSteps.has(st.id) ||
+              B101_STEP_ORDER.indexOf(phase) > B101_STEP_ORDER.indexOf(st.id);
+            return (
+              <span
+                key={st.id}
+                className={`lesson-step-chip ${isActive ? 'active' : isDone ? 'done' : ''}`}
+              >
+                <i
+                  className={
+                    isDone && !isActive
+                      ? 'fa-solid fa-circle-check'
+                      : isActive
+                      ? 'fa-solid fa-circle-dot'
+                      : 'fa-regular fa-circle'
+                  }
+                  aria-hidden="true"
+                />
+                {st.label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {phase === 'video' && (
         <div className="b103-card">
-          <div className="b103-banner blue">
+          <div className="b103-banner blue compact">
             <div>
               <span className="b103-badge">
                 <i className="fa-solid fa-video" aria-hidden="true" />
@@ -1433,7 +1469,7 @@ export default function AlphabetSongTraceLesson({
           </div>
 
           <div className="b103-body">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            <div className="lesson-video-strip" role="tablist" aria-label="Lesson videos">
               {ALPHABET_VIDEOS.map((vid, idx) => {
                 const isSelected = idx === videoIdx;
                 const isWatched = videosWatched.has(idx);
@@ -1441,28 +1477,19 @@ export default function AlphabetSongTraceLesson({
                   <button
                     key={vid.id}
                     type="button"
+                    role="tab"
+                    aria-selected={isSelected}
                     onClick={() => {
                       if (videoRef.current) videoRef.current.pause();
                       playTone('click');
                       setVideoIdx(idx);
                     }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      padding: '0.38rem 0.78rem',
-                      borderRadius: 999,
-                      border: isSelected ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                      background: isSelected ? '#eff6ff' : isWatched ? '#f0fdf4' : '#ffffff',
-                      color: isSelected ? '#1d4ed8' : isWatched ? '#15803d' : '#475569',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
+                    className={`lesson-video-pill ${isSelected ? 'is-active' : ''} ${
+                      isWatched ? 'is-watched' : ''
+                    }`}
                   >
                     <i className={isWatched ? 'fa-solid fa-circle-check' : 'fa-solid fa-play'} aria-hidden="true" />
-                    {idx + 1}
+                    Video {idx + 1}
                   </button>
                 );
               })}
@@ -1499,8 +1526,8 @@ export default function AlphabetSongTraceLesson({
               }}
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+            <div className="lesson-video-footer">
+              <span className="lesson-video-hint">
                 <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#2563eb', marginRight: 6 }} aria-hidden="true" />
                 Next video plays automatically when finished.
               </span>
@@ -3632,6 +3659,7 @@ export default function AlphabetSongTraceLesson({
               {nextTopicLabel} <ArrowRight size={17} />
             </button>
           </div>
+          <SupportFundLessonCard />
         </div>
       )}
     </div>
