@@ -1,1347 +1,979 @@
-﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Trophy,
-  Flame,
-  Users,
-  Star,
-  Edit3,
-  Calendar,
-  Calculator,
-  Type,
-  Award,
-  Lock,
-  BookOpen,
-  FlaskConical,
-  Globe,
-  Monitor,
-  GraduationCap,
-  CheckCircle2,
-  Target,
-  Rocket,
-  Sword,
-  Layers,
-  Zap,
-  Coins,
-  Sparkles,
-  Volume2,
-  VolumeX,
-  Cloud,
-} from 'lucide-react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import AdSlot from '../components/AdSlot';
 import CompetitionZone from '../components/CompetitionZone';
 import InstallGamesAppBanner from '../components/InstallGamesAppBanner';
-import MathMeteorDefense from '../games/MathMeteorDefense';
 import BossBattleQuiz from '../games/BossBattleQuiz';
 import BalloonPopSpelling from '../games/BalloonPopSpelling';
 import ConceptMatchGame from '../games/ConceptMatchGame';
 import BridgeDashRunner from '../games/BridgeDashRunner';
 import AvatarShop from '../games/AvatarShop';
-import GameLaunchScreen from '../games/GameLaunchScreen';
 import DailyQuestsCard from '../games/DailyQuestsCard';
 import SaveCodeModal from '../games/SaveCodeModal';
 import PlayerOnboardingModal from '../games/PlayerOnboardingModal';
+import LevelStageHub from '../games/LevelStageHub';
+import LevelLessonStage from '../games/LevelLessonStage';
+import EnglishCurriculumHub from '../games/EnglishCurriculumHub';
+import Basic1MasteryProject from '../games/Basic1MasteryProject';
+import AlphabetSongTraceLesson from '../games/AlphabetSongTraceLesson';
+import PhonemicAwarenessLesson from '../games/PhonemicAwarenessLesson';
+import LetterBlendingLesson from '../games/LetterBlendingLesson';
+import '../styles/journey.css';
+import '../styles/learn.css';
 import { isSoundMuted, toggleSoundMuted, playTone } from '../lib/gameAudio';
+import { generateAiLevelBossQuestions } from '../lib/gameAi';
 import {
-  AI_TOPICS,
-  LEARNER_CLASSES,
-  getGhanaSyllabusFocus,
-  getDailyChallengeQuestions,
-  getAiDailyChallenge,
-  generateAiTopicQuiz,
-} from '../lib/gameAi';
+  TRACK_META,
+  JOURNEY_BIOMES,
+  getCurriculumLevels,
+  getLevelConfig,
+  buildLevelBossQuestions,
+} from '../data/gesCurriculum';
 import {
   BADGES,
   getLevelInfo,
   loadProfile,
   saveProfile,
   loadGroups,
-  saveGroups,
   syncGroupsFromSupabase,
   recordGamePoints,
-  createOrJoinGroup,
   loadSchools,
   syncSchoolsFromSupabase,
-  joinOrCreateSchool,
   addPointsToSchool,
-  loadWeakSpots,
   getAvatarById,
   loadDailyQuests,
-  signInOrCreateByName,
+  getJourneyLevelState,
+  isTrackLevelUnlocked,
+  getTrackSummary,
+  recordJourneyStage,
+  getLessonSetState,
+  advanceLessonSet,
+  getCompletedEnglishTopics,
+  markEnglishTopicCompleted,
 } from '../lib/gameStorage';
 
-/* ============================================================================
-   VISUAL GAME HUB CARDS (Crisp Lucide icons, color-coded, simple 1â€“2 words)
-   ============================================================================ */
-const GAME_TILES = [
-  {
-    id: 'math',
-    icon: Rocket,
-    tag: 'ARCADE',
-    title: 'Math Meteor',
-    sub: 'Blast falling equations',
-    gradient: 'linear-gradient(145deg, #0f172a 0%, #0369a1 55%, #0ea5e9 100%)',
-    border: '#38bdf8',
-    lip: '#075985',
-    shadow: 'rgba(14, 165, 233, 0.32)',
-  },
-  {
-    id: 'ai',
-    icon: Sword,
-    tag: 'RPG BATTLE',
-    title: 'Boss Battle',
-    sub: 'Defeat GES subject bosses',
-    gradient: 'linear-gradient(145deg, #1e1b4b 0%, #2563eb 55%, #4f46e5 100%)',
-    border: '#93c5fd',
-    lip: '#1e3a8a',
-    shadow: 'rgba(37, 99, 235, 0.32)',
-  },
-  {
-    id: 'spelling',
-    icon: Type,
-    tag: 'SPELLING BEE',
-    title: 'Balloon Spell',
-    sub: 'Pop letters & hear words',
-    gradient: 'linear-gradient(145deg, #c2410c 0%, #f97316 58%, #fb923c 100%)',
-    border: '#fed7aa',
-    lip: '#9a3412',
-    shadow: 'rgba(249, 115, 22, 0.32)',
-  },
-  {
-    id: 'runner',
-    icon: Zap,
-    tag: '3-LANE RUNNER',
-    title: 'Bridge Dash',
-    sub: 'Steer into the right gate',
-    gradient: 'linear-gradient(145deg, #831843 0%, #db2777 55%, #a855f7 100%)',
-    border: '#f9a8d4',
-    lip: '#701a75',
-    shadow: 'rgba(219, 39, 119, 0.32)',
-  },
-  {
-    id: 'match',
-    icon: Layers,
-    tag: 'MEMORY',
-    title: 'Concept Match',
-    sub: 'Flip & match syllabus pairs',
-    gradient: 'linear-gradient(145deg, #064e3b 0%, #0d9488 58%, #14b8a6 100%)',
-    border: '#5eead4',
-    lip: '#115e59',
-    shadow: 'rgba(13, 148, 136, 0.3)',
-  },
-  {
-    id: 'daily',
-    icon: Calendar,
-    tag: '+50 XP BONUS',
-    title: 'Daily Boss',
-    sub: 'Fresh daily mixed challenge',
-    gradient: 'linear-gradient(145deg, #78350f 0%, #d97706 58%, #f59e0b 100%)',
-    border: '#fde68a',
-    lip: '#92400e',
-    shadow: 'rgba(217, 119, 6, 0.32)',
-  },
-  {
-    id: 'shop',
-    icon: Sparkles,
-    tag: 'HEROES',
-    title: 'Avatar Shop',
-    sub: 'Unlock powers with coins',
-    gradient: 'linear-gradient(145deg, #713f12 0%, #ca8a04 58%, #eab308 100%)',
-    border: '#fef08a',
-    lip: '#854d0e',
-    shadow: 'rgba(202, 138, 4, 0.3)',
-  },
-  {
-    id: 'groups',
-    icon: Trophy,
-    tag: 'MULTIPLAYER',
-    title: 'Competition Zone',
-    sub: 'Schools & team leaderboards',
-    gradient: 'linear-gradient(145deg, #3b0764 0%, #6d28d9 58%, #8b5cf6 100%)',
-    border: '#ddd6fe',
-    lip: '#4c1d95',
-    shadow: 'rgba(109, 40, 217, 0.32)',
-  },
-];
-
-const TOPIC_VISUALS = {
-  math: { icon: Calculator, short: 'Math', bg: '#f0fdf4', border: '#86efac', color: '#15803d' },
-  science: { icon: FlaskConical, short: 'Science', bg: '#ecfeff', border: '#67e8f9', color: '#0e7490' },
-  english: { icon: BookOpen, short: 'English', bg: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
-  ghana: { icon: Globe, short: 'Ghana', bg: '#fffbeb', border: '#fcd34d', color: '#b45309' },
-  ict: { icon: Monitor, short: 'ICT', bg: '#f5f3ff', border: '#c4b5fd', color: '#6d28d9' },
-  bece: { icon: GraduationCap, short: 'Mix Quiz', bg: '#fef2f2', border: '#fca5a5', color: '#b91c1c' },
+const BAND_META = {
+  foundation: { title: 'Lower Primary', range: 'Basic 1 – 4', icon: 'fa-solid fa-seedling' },
+  highlands: { title: 'Upper Primary', range: 'Basic 5 – 6', icon: 'fa-solid fa-mountain' },
+  summit: { title: 'Junior High & BECE', range: 'Basic 7 – 9', icon: 'fa-solid fa-crown' },
 };
 
-function ClassSelectorBar({ value, onChange, disabled = false, accent = '#1d4ed8', bg = '#eff6ff', border = '#bfdbfe' }) {
-  const activeClass = LEARNER_CLASSES.includes(value) ? value : 'JHS 1';
-  const syllabus = getGhanaSyllabusFocus(activeClass);
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '0.65rem',
-        padding: '0.7rem 0.95rem',
-        borderRadius: '12px',
-        backgroundColor: bg,
-        border: `1.5px solid ${border}`,
-        marginBottom: '1.1rem',
-        textAlign: 'left',
-      }}
-    >
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-        <GraduationCap size={18} color={accent} style={{ flexShrink: 0 }} />
-        <div>
-          <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
-            Select Your Class (Ghana GES)
-          </div>
-          <div style={{ fontSize: '0.74rem', color: '#475569' }}>
-            {syllabus.bandLabel}
-          </div>
-        </div>
-      </div>
+const LEVEL_ICONS = {
+  1: 'fa-solid fa-font',
+  2: 'fa-solid fa-pen-nib',
+  3: 'fa-solid fa-book',
+  4: 'fa-solid fa-shield-halved',
+  5: 'fa-solid fa-bridge',
+  6: 'fa-solid fa-compass',
+  7: 'fa-solid fa-masks-theater',
+  8: 'fa-solid fa-microphone',
+  9: 'fa-solid fa-trophy',
+};
 
-      <select
-        aria-label="Select your class"
-        value={activeClass}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        style={{
-          padding: '0.48rem 0.85rem',
-          borderRadius: '9px',
-          border: `1.5px solid ${border}`,
-          backgroundColor: '#ffffff',
-          color: '#0f172a',
-          fontWeight: 700,
-          fontSize: '0.88rem',
-          fontFamily: 'inherit',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          minWidth: '132px',
-        }}
-      >
-        {LEARNER_CLASSES.map((cls) => (
-          <option key={cls} value={cls}>
-            {cls}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-/* ============================================================================
-   4. AI TOPIC PICKER (Class Selector + Crisp Lucide Subject Tiles + Custom Topic)
-   ============================================================================ */
-function AiTopicScreen({ profile, onChangeClass, onChangeSpeed, onCompleteRound, onWeakSpotsChange }) {
-  const selectedClass = LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1';
-  const [customTopic, setCustomTopic] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [quizData, setQuizData] = useState(null);
-  const activeTopicRef = useRef('');
-  const nextQuizRef = useRef(null);
-
-  const prefetchNextQuiz = useCallback((topic, cls) => {
-    nextQuizRef.current = null;
-    generateAiTopicQuiz(topic, cls).then((res) => {
-      nextQuizRef.current = res;
-    });
-  }, []);
-
-  const launchTopic = async (topic) => {
-    setLoading(true);
-    activeTopicRef.current = topic;
-    const res = await generateAiTopicQuiz(topic, selectedClass);
-    setQuizData(res);
-    setLoading(false);
-    // Silently pre-fetch the next unseen set in the background
-    prefetchNextQuiz(topic, selectedClass);
-  };
-
-  const handleAutoNextRound = async () => {
-    if (nextQuizRef.current) {
-      const fresh = nextQuizRef.current;
-      setQuizData(fresh);
-      prefetchNextQuiz(activeTopicRef.current, selectedClass);
-    } else {
-      await launchTopic(activeTopicRef.current);
-    }
-  };
-
-  if (quizData) {
-    return (
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
-          <button
-            type="button"
-            onClick={() => setQuizData(null)}
-            className="btn-link"
-            style={{ fontSize: '0.82rem', cursor: 'pointer' }}
-          >
-            Change Class / Subject
-          </button>
-        </div>
-        <BossBattleQuiz
-          key={quizData.questions.map((q) => q.q).join('|')}
-          questions={quizData.questions}
-          topicLabel={quizData.topicLabel}
-          classLabel={selectedClass}
-          profile={profile}
-          onCompleteRound={onCompleteRound}
-          onWeakSpotsChange={onWeakSpotsChange}
-          onExit={handleAutoNextRound}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <GameLaunchScreen
-      title="Knowledge Boss Battle"
-      tagline="Choose a Boss Arena to battle with speed crits & super attacks!"
-      themeGradient="linear-gradient(145deg, #1e1b4b 0%, #1d4ed8 52%, #7c2d12 100%)"
-      accentColor="#fcd34d"
-      buttonGradient="linear-gradient(90deg, #f59e0b, #dc2626)"
-      avatarId={profile.avatarId}
-      playerName={profile.name}
-      schoolClass={selectedClass}
-      onChangeClass={onChangeClass}
-      gameSpeed={profile.gameSpeed || 'normal'}
-      onChangeSpeed={onChangeSpeed}
-      subjectKey="bece"
-      loading={loading}
-      highlights={[
-        { icon: Sword, label: 'Crit Strikes' },
-        { icon: Flame, label: 'Super Attack' },
-        { icon: Sparkles, label: '50/50 Shield' },
-      ]}
-      heroVisual={
-        <div className="animate-float" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              background: getAvatarById(profile.avatarId).bg,
-              border: `2.5px solid ${getAvatarById(profile.avatarId).border}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.8rem',
-              boxShadow: '0 6px 16px rgba(0,0,0,0.3)',
-            }}
-          >
-            {getAvatarById(profile.avatarId).emoji}
-          </div>
-          <span style={{ fontWeight: 900, fontSize: '1rem', color: '#fde047' }}>VS</span>
-          <div
-            style={{
-              width: '62px',
-              height: '62px',
-              borderRadius: '18px',
-              background: 'linear-gradient(135deg, #dc2626, #9333ea)',
-              border: '2.5px solid #fcd34d',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '2rem',
-              boxShadow: '0 0 24px rgba(252, 211, 77, 0.45)',
-            }}
-          >
-            🐉
-          </div>
-        </div>
-      }
-    >
-      {loading && (
-        <div style={{ marginBottom: '0.75rem', fontSize: '0.86rem', fontWeight: 800, color: '#fef08a' }}>
-          Summoning {selectedClass} Boss Arena...
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: '0.6rem', marginBottom: '0.9rem' }}>
-        {AI_TOPICS.map((t) => {
-          const vis = TOPIC_VISUALS[t.id] || { icon: BookOpen, short: t.label, bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' };
-          const Icon = vis.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              disabled={loading}
-              onClick={() => launchTopic(t.id)}
-              className="hover-lift"
-              style={{
-                padding: '0.85rem 0.5rem',
-                borderRadius: '14px',
-                border: `2px solid ${vis.border}`,
-                backgroundColor: vis.bg,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.35rem',
-                boxShadow: '0 4px 0 rgba(0,0,0,0.2)',
-                fontFamily: 'inherit',
-              }}
-            >
-              <Icon size={24} color={vis.color} />
-              <span style={{ fontWeight: 800, fontSize: '0.84rem', color: '#0f172a' }}>{vis.short}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (customTopic.trim()) launchTopic(customTopic.trim());
-        }}
-        className="inline-game-form"
-        style={{ display: 'flex', gap: '0.5rem' }}
-      >
-        <input
-          type="text"
-          className="form-control"
-          value={customTopic}
-          onChange={(e) => setCustomTopic(e.target.value)}
-          placeholder="Or battle any topic (e.g. Fractions, Cells)..."
-          style={{ backgroundColor: '#ffffff', color: '#0f172a', border: 'none', borderRadius: '10px' }}
-        />
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={loading || !customTopic.trim()}
-          style={{ borderRadius: '10px', background: 'linear-gradient(90deg, #f59e0b, #ea580c)', border: 'none', fontWeight: 800 }}
-        >
-          {loading ? '...' : 'Battle'}
-        </button>
-      </form>
-    </GameLaunchScreen>
-  );
-}
-
-/* ============================================================================
-   MAIN GAMES ARENA (Visual Hub + Clean Icons + Simple Back Navigation)
-   ============================================================================ */
 export default function Games() {
-  const [searchParams] = useSearchParams();
-  const initialCompCode = searchParams.get('comp') || '';
-  const [activeGame, setActiveGame] = useState(initialCompCode ? 'groups' : null);
-  const [profile, setProfile] = useState(loadProfile);
-  const [groups, setGroups] = useState(loadGroups);
-  const [schools, setSchools] = useState(loadSchools);
-  const [weakSpots, setWeakSpots] = useState(loadWeakSpots);
-  const [dailyQuests, setDailyQuests] = useState(loadDailyQuests);
-  const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState(profile.name);
-  const [soundMuted, setSoundMutedState] = useState(isSoundMuted);
+  const [profile, setProfile] = useState(() => loadProfile());
+  const [groups, setGroups] = useState(() => loadGroups());
+  const [schools, setSchools] = useState(() => loadSchools());
+  const [dailyQuests, setDailyQuests] = useState(() => loadDailyQuests());
+  const [muted, setMuted] = useState(() => isSoundMuted());
+
+  // Main Journey navigation
+  const activeTrack = 'english';
+  const [view, setView] = useState('map'); // 'map' | 'level' | 'lesson' | 'arcade' | 'boss' | 'shop' | 'compete' | 'badges'
+  const [selectedLevel, setSelectedLevel] = useState(1);
+  const [selectedTopicCode, setSelectedTopicCode] = useState('');
+  const [bossQuestions, setBossQuestions] = useState([]);
+  const [loadingBossAi, setLoadingBossAi] = useState(false);
+  const [bossIsAi, setBossIsAi] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [bannerToast, setBannerToast] = useState(null);
+  const [lessonSetVersion, setLessonSetVersion] = useState(0);
 
-  const handleToggleSound = () => {
-    const nextMuted = toggleSoundMuted();
-    setSoundMutedState(nextMuted);
-    if (!nextMuted) playTone('pop');
-  };
+  const trackMeta = TRACK_META[activeTrack];
+  const levelsList = getCurriculumLevels(activeTrack);
+  const levelConfig = getLevelConfig(activeTrack, selectedLevel);
+  const activeLevelState = getJourneyLevelState(profile, activeTrack, selectedLevel);
+  const isStructuredEnglish =
+    activeTrack === 'english' && Array.isArray(levelConfig.structuredTopics) && levelConfig.structuredTopics.length > 0;
+  const completedEnglishTopics = isStructuredEnglish
+    ? getCompletedEnglishTopics(profile, selectedLevel)
+    : [];
+  const activeStructuredTopic = isStructuredEnglish
+    ? levelConfig.structuredTopics.find((t) => t.code === selectedTopicCode) ||
+      levelConfig.structuredTopics[0]
+    : null;
+  const activeTopicIndex =
+    isStructuredEnglish && activeStructuredTopic
+      ? levelConfig.structuredTopics.findIndex((t) => t.code === activeStructuredTopic.code)
+      : -1;
+  const nextStructuredTopic =
+    isStructuredEnglish && activeTopicIndex >= 0 && activeTopicIndex + 1 < levelConfig.structuredTopics.length
+      ? levelConfig.structuredTopics[activeTopicIndex + 1]
+      : null;
+  const activeLessonConfig =
+    isStructuredEnglish && activeStructuredTopic
+      ? {
+          ...levelConfig,
+          topicTitle: `${activeStructuredTopic.code}: ${activeStructuredTopic.title}`,
+          gesStrands: activeStructuredTopic.shortDesc || levelConfig.gesStrands,
+          lessonSlides: activeStructuredTopic.slides || [],
+          emblem: activeStructuredTopic.icon || levelConfig.emblem,
+        }
+      : levelConfig;
+
+  // eslint-disable-next-line no-unused-vars
+  const _lessonSetTick = lessonSetVersion;
+  const activeLessonSet = getLessonSetState(
+    activeTrack,
+    selectedLevel,
+    isStructuredEnglish && activeStructuredTopic ? activeStructuredTopic.code : ''
+  );
+
+  const englishSummary = getTrackSummary(profile, 'english');
+  const activeSummary = englishSummary;
+
+  const levelInfo = getLevelInfo(profile.xp);
+  const activeAvatar = getAvatarById(profile.avatarId);
 
   useEffect(() => {
-    syncGroupsFromSupabase().then((remote) => {
-      if (remote && remote.length > 0) {
-        saveGroups(remote);
-        setGroups(remote);
-      }
+    syncGroupsFromSupabase().then((synced) => {
+      if (synced) setGroups(synced);
     });
-    syncSchoolsFromSupabase().then((remoteSchools) => {
-      if (remoteSchools && remoteSchools.length > 0) {
-        setSchools(remoteSchools);
-      }
+    syncSchoolsFromSupabase().then((synced) => {
+      if (synced) setSchools(synced);
     });
   }, []);
 
-  useEffect(() => {
-    const invited = searchParams.get('group');
-    if (invited && invited.toUpperCase() !== profile.groupCode) {
-      const res = createOrJoinGroup({ code: invited, name: `Team ${invited.toUpperCase()}` });
-      if (res) {
-        setProfile(res.profile);
-        setGroups(res.groups);
-        setActiveGame('groups');
-      }
-    }
-  }, [searchParams, profile.groupCode]);
-
-  const handleCompleteRound = useCallback((payload) => {
-    const res = recordGamePoints(payload);
-    setProfile(res.profile);
-    setGroups(res.groups);
-    setDailyQuests(loadDailyQuests());
-    if (payload?.xpEarned) {
-      setSchools(addPointsToSchool(payload.xpEarned));
-    }
+  const showToast = useCallback((msg, tone = 'success') => {
+    setBannerToast({ msg, tone });
+    setTimeout(() => {
+      setBannerToast((prev) => (prev && prev.msg === msg ? null : prev));
+    }, 5500);
   }, []);
 
-  const handleJoinSchool = (payload) => {
-    const res = joinOrCreateSchool(payload);
-    if (res) {
-      setProfile(res.profile);
-      setSchools(res.schools);
-    }
-    return res;
+  const handleToggleMute = () => {
+    const next = toggleSoundMuted();
+    setMuted(next);
+    if (!next) playTone('click');
   };
 
-  const handleSwitchGroup = (g) => {
-    const updated = saveProfile({ ...profile, groupCode: g.code, groupName: g.name });
+  const handleSpeedChange = (nextSpeed) => {
+    const updated = saveProfile({ ...profile, gameSpeed: nextSpeed });
     setProfile(updated);
   };
 
-  const handleChangeClass = useCallback((nextClass) => {
-    setProfile((prev) => saveProfile({ ...prev, schoolClass: nextClass }));
-  }, []);
-
-  const handleChangeSpeed = useCallback((nextSpeed) => {
-    setProfile((prev) => saveProfile({ ...prev, gameSpeed: nextSpeed }));
-  }, []);
-
-  const handleCreateOrJoin = (payload) => {
-    const res = createOrJoinGroup(payload);
-    if (res) {
-      setProfile(res.profile);
-      setGroups(res.groups);
-    }
-    return res;
+  // Profile scoped to the selected Journey Level's GES class for arcade engines
+  const levelScopedProfile = {
+    ...profile,
+    schoolClass: levelConfig.classLabel,
   };
 
-  const levelInfo = getLevelInfo(profile.xp || 0);
-  const [dailyData, setDailyData] = useState(() => getDailyChallengeQuestions());
-  const [loadingDaily, setLoadingDaily] = useState(false);
-  const dailyDone = profile.lastDailyDate === dailyData.dateKey;
-
-  const refreshDailyChallenge = useCallback(async (forceNew = true) => {
-    setLoadingDaily(true);
-    const activeCls = LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1';
-    const fresh = await getAiDailyChallenge(forceNew, activeCls);
-    setDailyData(fresh);
-    setLoadingDaily(false);
-  }, [profile.schoolClass]);
-
-  useEffect(() => {
-    if (activeGame === 'daily') {
-      refreshDailyChallenge(true);
+  const handleOpenLevel = (lvl) => {
+    const targetCfg = getLevelConfig(activeTrack, lvl);
+    if (targetCfg.comingSoon) {
+      playTone('click');
+      showToast(
+        `${targetCfg.worldName} is coming soon! Complete Basic 1 Foundation first while we build level by level.`,
+        'lock'
+      );
+      return;
     }
-  }, [activeGame, refreshDailyChallenge]);
+    if (!isTrackLevelUnlocked(profile, activeTrack, lvl)) {
+      playTone('wrong');
+      showToast(`Master Level ${lvl - 1} (${trackMeta.label}) first to unlock Level ${lvl}!`, 'lock');
+      return;
+    }
+    playTone('click');
+    setSelectedLevel(lvl);
+    setSelectedTopicCode('');
+    setView('level');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const isLockedStage = Boolean(
-    activeGame && ['math', 'runner', 'spelling', 'match', 'ai', 'daily', 'weakspots'].includes(activeGame)
+  const handleStartBoss = async () => {
+    playTone('click');
+    const fallbackQs = buildLevelBossQuestions(activeTrack, selectedLevel);
+    setBossQuestions(fallbackQs);
+    setBossIsAi(false);
+    setLoadingBossAi(true);
+    setView('boss');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const cfg = getLevelConfig(activeTrack, selectedLevel);
+    const res = await generateAiLevelBossQuestions({
+      track: activeTrack,
+      level: selectedLevel,
+      classLabel: cfg.classLabel,
+      topicTitle: cfg.topicTitle,
+      gesStrands: cfg.gesStrands,
+      fallbackQuestions: fallbackQs,
+    });
+    setBossQuestions(res.questions);
+    setBossIsAi(Boolean(res.isAi));
+    setLoadingBossAi(false);
+  };
+
+  const recordPointsAndRefresh = useCallback(
+    ({ xpEarned, correct = 0, answered = 0, gameKey = '' }) => {
+      const result = recordGamePoints({
+        xpEarned,
+        correct,
+        answered,
+        gameKey,
+      });
+      setProfile(result.profile);
+      setGroups(result.groups);
+      setDailyQuests(loadDailyQuests());
+      if (result.profile.schoolCode && xpEarned > 0) {
+        addPointsToSchool(result.profile.schoolCode, xpEarned).then((updated) => {
+          if (updated) setSchools(updated);
+        });
+      }
+      return result.profile;
+    },
+    []
   );
 
-  // Lock background page scroll whenever a playable game is open so players never scroll past options
-  useEffect(() => {
-    if (!isLockedStage) return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [isLockedStage]);
+  const activeTopicCodeForStorage =
+    isStructuredEnglish && activeStructuredTopic ? activeStructuredTopic.code : '';
+
+  const saveTopicLessonProgress = ({ xpEarned, correct, answered, seenTitles = [], seenExamples = [] }) => {
+    recordPointsAndRefresh({
+      xpEarned,
+      correct,
+      answered,
+      gameKey: activeTopicCodeForStorage
+        ? `${activeTrack}_L${selectedLevel}_${activeTopicCodeForStorage}`
+        : `${activeTrack}_L${selectedLevel}_lesson`,
+    });
+    if (isStructuredEnglish && activeTopicCodeForStorage) {
+      const topicRes = markEnglishTopicCompleted(selectedLevel, activeTopicCodeForStorage);
+      setProfile(topicRes.profile);
+    } else {
+      const res = recordJourneyStage(activeTrack, selectedLevel, 'lesson');
+      setProfile(res.profile);
+    }
+    advanceLessonSet(activeTrack, selectedLevel, {
+      titles: seenTitles,
+      examples: seenExamples,
+      topicCode: activeTopicCodeForStorage,
+    });
+    setLessonSetVersion((v) => v + 1);
+  };
+
+  const handleLessonComplete = (payload) => {
+    saveTopicLessonProgress(payload);
+    if (isStructuredEnglish && activeStructuredTopic) {
+      showToast(
+        `${activeStructuredTopic.code} Complete! +${payload.xpEarned} XP earned. ${
+          nextStructuredTopic
+            ? `${nextStructuredTopic.code} is now unlocked!`
+            : 'All 18 lessons done — Mastery Project unlocked!'
+        }`
+      );
+    } else {
+      showToast(
+        `Stage 1 Complete! +${payload.xpEarned} XP earned for Level ${selectedLevel}. Next time you enter, a fresh lesson set awaits!`
+      );
+    }
+    setView('level');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoNextStructuredTopic = (payload) => {
+    if (!payload?.alreadyRewarded) {
+      saveTopicLessonProgress(payload);
+    }
+    if (nextStructuredTopic) {
+      setSelectedTopicCode(nextStructuredTopic.code);
+      showToast(
+        `${activeStructuredTopic.code} Complete! Moving to ${nextStructuredTopic.code}: ${nextStructuredTopic.title}`
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      showToast('All 18 Basic 1 lessons complete! Starting your Basic 1 Mastery Project!');
+      setView('mastery');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSkipPracticedLesson = () => {
+    const canSkip = isStructuredEnglish
+      ? Boolean(activeStructuredTopic && completedEnglishTopics.includes(activeStructuredTopic.code))
+      : Boolean(activeLevelState?.lessonDone);
+    if (!canSkip) {
+      showToast('Practice and complete this lesson first before skipping it!');
+      return;
+    }
+    if (isStructuredEnglish && activeStructuredTopic) {
+      if (nextStructuredTopic) {
+        setSelectedTopicCode(nextStructuredTopic.code);
+        showToast(
+          `Skipped ${activeStructuredTopic.code} (already practiced) → ${nextStructuredTopic.code}: ${nextStructuredTopic.title}`
+        );
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showToast('Skipped already-practiced lesson → Basic 1 Mastery Project!');
+        setView('mastery');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } else {
+      showToast('Skipped already-practiced lesson!');
+      setView('level');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleTraceRewardEarned = (payload) => {
+    saveTopicLessonProgress(payload);
+    showToast(
+      `🎉 Reward Unlocked! +${payload.xpEarned} XP & Coins for tracing all 26 letters (A–Z)! B1.02 is now unlocked!`
+    );
+  };
+
+  const handleLessonBack = (meta = {}) => {
+    advanceLessonSet(activeTrack, selectedLevel, {
+      titles: meta?.seenTitles || [],
+      examples: meta?.seenExamples || [],
+      topicCode: activeTopicCodeForStorage,
+    });
+    setLessonSetVersion((v) => v + 1);
+    setView('level');
+  };
+
+  const handleRequestNextLessonSet = (meta = {}) => {
+    advanceLessonSet(activeTrack, selectedLevel, {
+      titles: meta?.seenTitles || [],
+      examples: meta?.seenExamples || [],
+      topicCode: activeTopicCodeForStorage,
+    });
+    setLessonSetVersion((v) => v + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBasic1MasteryComplete = ({ xpEarned = 100, correct = 4, answered = 4 }) => {
+    recordPointsAndRefresh({
+      xpEarned,
+      correct,
+      answered,
+      gameKey: `english_L${selectedLevel}_mastery`,
+    });
+    const res = recordJourneyStage('english', selectedLevel, 'boss', {
+      scorePct: 100,
+      passed: true,
+    });
+    setProfile(res.profile);
+    showToast(`Basic 1 English Mastery Project Completed! +${xpEarned} XP & 3 Stars earned!`);
+    setView('level');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleArcadeComplete = (payload = {}) => {
+    const xpEarned = Number(payload.xpEarned) || 25;
+    recordPointsAndRefresh({
+      xpEarned,
+      correct: Number(payload.correct) || 0,
+      answered: Number(payload.answered) || 0,
+      gameKey: `${activeTrack}_L${selectedLevel}_arcade`,
+    });
+    const res = recordJourneyStage(activeTrack, selectedLevel, 'arcade');
+    setProfile(res.profile);
+    showToast(`Arcade Drill complete! +${xpEarned} XP earned.`);
+  };
+
+  const handleBossComplete = ({ xpEarned, correct = 0, answered = 6 }) => {
+    const total = Math.max(1, answered);
+    const scorePct = Math.round((correct / total) * 100);
+    const passed = scorePct >= 60;
+
+    recordPointsAndRefresh({
+      xpEarned: (Number(xpEarned) || 0) + (passed ? 40 : 10),
+      correct,
+      answered: total,
+      gameKey: `${activeTrack}_L${selectedLevel}_boss`,
+    });
+
+    const res = recordJourneyStage(activeTrack, selectedLevel, 'boss', {
+      scorePct,
+      passed,
+    });
+    setProfile(res.profile);
+
+    if (res.unlockedNextLevel) {
+      showToast(
+        `LEVEL ${selectedLevel} MASTERED (${scorePct}%)! Level ${res.unlockedNextLevel} is now UNLOCKED!`
+      );
+    } else if (passed) {
+      showToast(`Level ${selectedLevel} Boss Defeated (${scorePct}%)! Mastery saved!`);
+    } else {
+      showToast(
+        `Scored ${scorePct}% — you need 60%+ to master Level ${selectedLevel}. Review Stage 1 & try again!`,
+        'lock'
+      );
+    }
+  };
 
   return (
-    <div className="arcade-hub-shell">
-      <SEO pageKey="games" />
+    <div className={`games-page journey-page learn-clean track-${activeTrack}`}>
+      <SEO
+        pageKey="learn"
+        customTitle="Labour Learn | GES English Learning Hub"
+        customDesc="Simple, interactive Ghana Education Service (GES) English & Phonics lessons from Basic 1 to Basic 9 (BECE)."
+      />
 
-      {/* Sleek Frosted Top HUD Status Bar */}
-      <div
-        style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0.7rem 0',
-          position: 'sticky',
-          top: 'var(--header-height)',
-          zIndex: 40,
-        }}
-      >
-        <div className="container" style={{ maxWidth: '920px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-              {editingName ? (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const res = await signInOrCreateByName(nameDraft.trim() || 'Student', profile.schoolClass);
-                    setProfile(res.profile);
-                    setNameDraft(res.profile.name);
-                    setEditingName(false);
-                  }}
-                  style={{ display: 'flex', gap: '0.4rem' }}
-                >
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={nameDraft}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    placeholder="Your name"
-                    style={{ padding: '0.35rem 0.65rem', width: '140px' }}
-                    autoFocus
-                  />
-                  <button type="submit" className="btn btn-primary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}>
-                    OK
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setEditingName(true)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: '#f1f5f9',
-                    border: 'none',
-                    borderRadius: '999px',
-                    padding: '0.38rem 0.8rem',
-                    fontWeight: 700,
-                    fontSize: '0.88rem',
-                    color: '#0f172a',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <span aria-hidden="true" style={{ fontSize: '1rem', lineHeight: 1 }}>
-                    {getAvatarById(profile.avatarId).emoji}
-                  </span>
-                  <span>{profile.name}</span>
-                  <Edit3 size={12} color="#64748b" />
-                </button>
-              )}
-
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: '#f0fdf4', color: '#15803d', padding: '0.35rem 0.7rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.84rem' }}>
-                <GraduationCap size={14} /> {LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1'}
-              </span>
-
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0.35rem 0.7rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.84rem' }}>
-                <Star size={14} fill="#1d4ed8" /> {profile.xp} XP
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setActiveGame('shop')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  backgroundColor: '#fef9c3',
-                  border: '1px solid #fde047',
-                  color: '#a16207',
-                  padding: '0.33rem 0.7rem',
-                  borderRadius: '999px',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <Coins size={14} /> {Number(profile.coins) || 0}
-              </button>
-
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: '#fffbeb', color: '#b45309', padding: '0.35rem 0.7rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.84rem' }}>
-                <Flame size={14} /> {profile.streak}
-              </span>
-
-              <button
-                type="button"
-                onClick={handleToggleSound}
-                aria-label={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
-                title={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '999px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: soundMuted ? '#fef2f2' : '#f8fafc',
-                  color: soundMuted ? '#dc2626' : '#334155',
-                  cursor: 'pointer',
-                }}
-              >
-                {soundMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-              </button>
-            </div>
-
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setShowSaveModal(true)}
-                title="Switch Player or Sync Progress to Cloud"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '0.38rem 0.78rem',
-                  borderRadius: '999px',
-                  border: '1px solid #93c5fd',
-                  backgroundColor: '#eff6ff',
-                  color: '#1d4ed8',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <Cloud size={14} /> Switch / Sync
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveGame('groups')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '0.38rem 0.8rem',
-                  borderRadius: '999px',
-                  border: '1px solid #c4b5fd',
-                  backgroundColor: '#f5f3ff',
-                  color: '#6d28d9',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <Users size={14} /> {profile.groupCode}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="container" style={{ maxWidth: '920px', paddingTop: '1.35rem' }}>
-        {activeGame === null ? (
-          <div>
-            <InstallGamesAppBanner />
-
-            {/* Polished Hero Player Dashboard Banner */}
-            {(() => {
-              const activeAv = getAvatarById(profile.avatarId);
-              const firstName = profile.name && profile.name !== 'Student' ? profile.name.split(/\s+/)[0] : '';
-              const activeClass = LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1';
-              return (
-                <div className="arcade-hero-banner">
-                  {/* Subtle decorative glow orbs */}
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      top: '-50px',
-                      right: '-30px',
-                      width: '180px',
-                      height: '180px',
-                      borderRadius: '50%',
-                      background: '#38bdf8',
-                      opacity: 0.16,
-                      filter: 'blur(32px)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      bottom: '-55px',
-                      left: '20%',
-                      width: '170px',
-                      height: '170px',
-                      borderRadius: '50%',
-                      background: '#f59e0b',
-                      opacity: 0.13,
-                      filter: 'blur(34px)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-
-                  <div
-                    style={{
-                      position: 'relative',
-                      zIndex: 2,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '1rem',
-                    }}
-                  >
-                    {/* Left: Floating Hero Avatar + Personal Greeting */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveGame('shop')}
-                        title="Open Avatar Shop"
-                        className="hover-lift animate-float"
-                        style={{
-                          width: '72px',
-                          height: '72px',
-                          borderRadius: '22px',
-                          background: activeAv.bg,
-                          border: `3px solid ${activeAv.border}`,
-                          boxShadow: '0 10px 24px rgba(0, 0, 0, 0.35)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '2.5rem',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                          position: 'relative',
-                        }}
-                      >
-                        <span aria-hidden="true">{activeAv.emoji}</span>
-                        <span
-                          style={{
-                            position: 'absolute',
-                            bottom: '-7px',
-                            background: '#0f172a',
-                            color: '#fde047',
-                            border: '1px solid #fde047',
-                            fontSize: '0.6rem',
-                            fontWeight: 900,
-                            padding: '0.08rem 0.42rem',
-                            borderRadius: '999px',
-                            letterSpacing: '0.04em',
-                          }}
-                        >
-                          HERO
-                        </span>
-                      </button>
-
-                      <div>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.15rem' }}>
-                          MR. RAY · Ghana GES Arcade
-                        </div>
-                        <h1 style={{ fontSize: '1.58rem', margin: '0 0 0.25rem', color: '#ffffff', lineHeight: 1.15 }}>
-                          {firstName ? `Ready to play, ${firstName}?` : 'Choose Your Mission!'}
-                        </h1>
-                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 700 }}>
-                          <span style={{ background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', padding: '0.18rem 0.6rem', borderRadius: '999px', color: '#fef08a' }}>
-                            ⚡ {activeAv.name} · {activeAv.perkShort}
-                          </span>
-                          <span style={{ color: '#cbd5e1' }}>
-                            Team: <strong style={{ color: '#ffffff' }}>{profile.groupName}</strong>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Right: Level XP Progress + 1-Tap Class Switcher */}
-                    <div
-                      style={{
-                        minWidth: '215px',
-                        flex: '0 1 250px',
-                        background: 'rgba(15, 23, 42, 0.5)',
-                        border: '1px solid rgba(255, 255, 255, 0.16)',
-                        borderRadius: '14px',
-                        padding: '0.7rem 0.85rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', fontSize: '0.76rem', fontWeight: 800 }}>
-                        <span style={{ color: '#fde047' }}>
-                          Level {levelInfo.level} · {levelInfo.title}
-                        </span>
-                        <span style={{ color: '#cbd5e1' }}>
-                          {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp} XP
-                        </span>
-                      </div>
-                      <div style={{ height: '7px', borderRadius: '999px', background: 'rgba(255,255,255,0.16)', overflow: 'hidden', marginBottom: '0.6rem' }}>
-                        <div
-                          style={{
-                            width: `${Math.max(8, levelInfo.progressPct)}%`,
-                            height: '100%',
-                            background: 'linear-gradient(90deg, #38bdf8, #facc15)',
-                            borderRadius: '999px',
-                            transition: 'width 0.35s ease',
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>Your Class:</span>
-                        <select
-                          aria-label="Select your class"
-                          value={activeClass}
-                          onChange={(e) => handleChangeClass(e.target.value)}
-                          style={{
-                            background: '#ffffff',
-                            color: '#0f172a',
-                            border: 'none',
-                            borderRadius: '8px',
-                            padding: '0.22rem 0.55rem',
-                            fontSize: '0.78rem',
-                            fontWeight: 800,
-                            fontFamily: 'inherit',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {LEARNER_CLASSES.map((cls) => (
-                            <option key={cls} value={cls}>
-                              {cls}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Section Title */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 900, color: '#0f172a' }}>
-                Play &amp; Learn Arcade
-              </h2>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b' }}>
-                Tap any card to launch
-              </span>
-            </div>
-
-            {/* Polished 3D Gradient Arcade Game Cards */}
-            <div className="arcade-game-grid">
-              {GAME_TILES.map((tile) => {
-                const Icon = tile.icon;
-                const best = profile.highScores?.[tile.id];
-                return (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    onClick={() => setActiveGame(tile.id)}
-                    className="arcade-game-tile"
-                    style={{
-                      background: tile.gradient,
-                      border: `2px solid ${tile.border}`,
-                      boxShadow: `0 6px 0 ${tile.lip}, 0 12px 24px ${tile.shadow}`,
-                    }}
-                  >
-                    {/* Top Row: Category Tag + Best/Done Badge */}
-                    <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.65rem' }}>
-                      <span
-                        style={{
-                          fontSize: '0.62rem',
-                          fontWeight: 900,
-                          letterSpacing: '0.07em',
-                          background: 'rgba(15, 23, 42, 0.38)',
-                          border: '1px solid rgba(255, 255, 255, 0.25)',
-                          padding: '0.16rem 0.5rem',
-                          borderRadius: '999px',
-                          color: '#f8fafc',
-                        }}
-                      >
-                        {tile.tag}
-                      </span>
-
-                      {tile.id === 'daily' && dailyDone ? (
-                        <span style={{ color: '#86efac', display: 'inline-flex', alignItems: 'center' }}>
-                          <CheckCircle2 size={17} />
-                        </span>
-                      ) : best > 0 ? (
-                        <span
-                          style={{
-                            fontSize: '0.65rem',
-                            fontWeight: 900,
-                            background: '#fef08a',
-                            color: '#78350f',
-                            padding: '0.14rem 0.48rem',
-                            borderRadius: '999px',
-                          }}
-                        >
-                          ★ {best}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {/* Center Glass Icon */}
-                    <div className="arcade-tile-icon">
-                      <Icon size={26} />
-                    </div>
-
-                    {/* Bottom Title + Subtitle */}
-                    <div>
-                      <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#ffffff', lineHeight: 1.18, marginBottom: '0.2rem', textShadow: '0 2px 6px rgba(0,0,0,0.28)' }}>
-                        {tile.title}
-                      </div>
-                      <div style={{ fontSize: '0.76rem', fontWeight: 600, color: 'rgba(241, 245, 249, 0.9)', lineHeight: 1.25 }}>
-                        {tile.sub}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Daily Quests & Tappable Golden Treasure Chest */}
-            <DailyQuestsCard
-              quests={dailyQuests}
-              playerName={profile.name ? profile.name.split(/\s+/)[0] : ''}
-              onQuestsChange={setDailyQuests}
-              onProfileChange={setProfile}
-            />
-
-            {/* Smart Weak-Spot Mastery Card (appears when learner has missed questions to master) */}
-            {weakSpots.length > 0 && (
-              <div
-                style={{
-                  backgroundColor: '#fef2f2',
-                  border: '2px solid #fca5a5',
-                  borderRadius: '14px',
-                  padding: '1rem 1.15rem',
-                  marginBottom: '1.25rem',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.75rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{ width: '42px', height: '42px', borderRadius: '10px', backgroundColor: '#fee2e2', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Target size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#7f1d1d' }}>
-                      Fix Your Weak Spots ({weakSpots.length})
-                    </div>
-                    <div style={{ fontSize: '0.82rem', color: '#991b1b' }}>
-                      Practice questions you missed until you master them.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setActiveGame('weakspots')}
-                  style={{ backgroundColor: '#dc2626', padding: '0.55rem 1.1rem', fontSize: '0.86rem', borderRadius: '10px' }}
-                >
-                  Practice Now
-                </button>
-              </div>
-            )}
-
-            {/* Polished Trophy Badges Showcase */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1.5px solid #e2e8f0',
-                borderRadius: '16px',
-                padding: '1.1rem 1.2rem',
-                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.04)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <div style={{ fontWeight: 900, fontSize: '0.96rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Award size={18} color="#2563eb" /> Trophy Badges
-                </div>
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#1d4ed8', backgroundColor: '#eff6ff', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
-                  {BADGES.filter((b) => b.check(profile)).length} / {BADGES.length} Unlocked
-                </span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {BADGES.map((b) => {
-                  const earned = b.check(profile);
-                  return (
-                    <span
-                      key={b.id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        padding: '0.42rem 0.8rem',
-                        borderRadius: '999px',
-                        fontSize: '0.82rem',
-                        fontWeight: 800,
-                        background: earned ? 'linear-gradient(90deg, #eff6ff, #dbeafe)' : '#f8fafc',
-                        color: earned ? '#1d4ed8' : '#94a3b8',
-                        border: `1.5px solid ${earned ? '#93c5fd' : '#e2e8f0'}`,
-                      }}
-                    >
-                      {earned ? <Star size={13} fill="#f59e0b" color="#f59e0b" /> : <Lock size={12} />}
-                      {b.label}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ) : isLockedStage ? (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 1200,
-              height: '100dvh',
-              width: '100vw',
-              backgroundColor: '#f1f5f9',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Compact Fixed Top Bar inside Locked Game Stage */}
-            <div
-              style={{
-                flexShrink: 0,
-                backgroundColor: '#ffffff',
-                borderBottom: '1px solid #e2e8f0',
-                padding: '0.48rem 0.9rem',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.5rem',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setActiveGame(null)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '0.35rem 0.78rem',
-                  borderRadius: '999px',
-                  border: '1.5px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#0f172a',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <ArrowLeft size={15} /> Exit Game
-              </button>
-
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: '#f1f5f9', color: '#0f172a', padding: '0.24rem 0.6rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.76rem' }}>
-                  <span aria-hidden="true">{getAvatarById(profile.avatarId).emoji}</span> {profile.name}
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0.24rem 0.6rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.76rem' }}>
-                  <Star size={12} fill="#1d4ed8" /> {profile.xp} XP
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', backgroundColor: '#fef9c3', color: '#a16207', padding: '0.24rem 0.55rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.76rem' }}>
-                  <Coins size={12} /> {Number(profile.coins) || 0}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleToggleSound}
-                  aria-label={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
-                  title={soundMuted ? 'Unmute game sounds' : 'Mute game sounds'}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '999px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: soundMuted ? '#fef2f2' : '#f8fafc',
-                    color: soundMuted ? '#dc2626' : '#334155',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {soundMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Viewport-Locked Game Stage Body */}
-            <div
-              style={{
-                flex: 1,
-                minHeight: 0,
-                width: '100%',
-                maxWidth: '720px',
-                margin: '0 auto',
-                padding: '0.6rem 0.8rem 0.75rem',
-                display: 'flex',
-                flexDirection: 'column',
-                overflowY: 'auto',
-                WebkitOverflowScrolling: 'touch',
-              }}
-            >
-              {activeGame === 'daily' && (
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                  {loadingDaily ? (
-                    <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748b', fontWeight: 600 }}>
-                      Preparing fresh questions...
-                    </div>
-                  ) : (
-                    <BossBattleQuiz
-                      key={dailyData.questions.map((q) => q.q).join('|')}
-                      questions={dailyData.questions}
-                      topicLabel="Daily Challenge"
-                      classLabel={LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1'}
-                      isDaily
-                      profile={profile}
-                      onCompleteRound={handleCompleteRound}
-                      onWeakSpotsChange={setWeakSpots}
-                      onExit={() => refreshDailyChallenge(true)}
-                    />
-                  )}
-                </div>
-              )}
-              {activeGame === 'weakspots' && (
-                weakSpots.length > 0 ? (
-                  <BossBattleQuiz
-                    key={`weak-${weakSpots.length}`}
-                    questions={weakSpots.slice(0, 5)}
-                    topicLabel="Weak Spot Mastery"
-                    classLabel={LEARNER_CLASSES.includes(profile.schoolClass) ? profile.schoolClass : 'JHS 1'}
-                    isWeakSpotMode
-                    profile={profile}
-                    onCompleteRound={handleCompleteRound}
-                    onWeakSpotsChange={setWeakSpots}
-                    onExit={() => setActiveGame(null)}
-                  />
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-                    <CheckCircle2 size={42} color="#16a34a" style={{ marginBottom: '0.5rem' }} />
-                    <h3>All Weak Spots Mastered!</h3>
-                    <p>You cleared every missed question. Great job!</p>
-                    <button type="button" className="btn btn-primary" onClick={() => setActiveGame(null)}>
-                      Back to Games
-                    </button>
-                  </div>
-                )
-              )}
-              {activeGame === 'ai' && (
-                <AiTopicScreen
-                  profile={profile}
-                  onChangeClass={handleChangeClass}
-                  onChangeSpeed={handleChangeSpeed}
-                  onCompleteRound={handleCompleteRound}
-                  onWeakSpotsChange={setWeakSpots}
-                />
-              )}
-              {activeGame === 'math' && (
-                <MathMeteorDefense
-                  profile={profile}
-                  onChangeClass={handleChangeClass}
-                  onChangeSpeed={handleChangeSpeed}
-                  onProfileUpdate={setProfile}
-                  onCompleteRound={handleCompleteRound}
-                  ClassSelectorBar={ClassSelectorBar}
-                />
-              )}
-              {activeGame === 'spelling' && (
-                <BalloonPopSpelling
-                  profile={profile}
-                  onChangeClass={handleChangeClass}
-                  onChangeSpeed={handleChangeSpeed}
-                  onCompleteRound={handleCompleteRound}
-                  ClassSelectorBar={ClassSelectorBar}
-                />
-              )}
-              {activeGame === 'match' && (
-                <ConceptMatchGame
-                  profile={profile}
-                  onChangeClass={handleChangeClass}
-                  onCompleteRound={handleCompleteRound}
-                  ClassSelectorBar={ClassSelectorBar}
-                />
-              )}
-              {activeGame === 'runner' && (
-                <BridgeDashRunner
-                  profile={profile}
-                  onChangeClass={handleChangeClass}
-                  onChangeSpeed={handleChangeSpeed}
-                  onCompleteRound={handleCompleteRound}
-                  ClassSelectorBar={ClassSelectorBar}
-                />
-              )}
-            </div>
-          </div>
-        ) : (
-          <div>
-            <div style={{ marginBottom: '1rem' }}>
-              <button
-                type="button"
-                onClick={() => setActiveGame(null)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.55rem 1rem',
-                  borderRadius: '999px',
-                  border: '2px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#0f172a',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <ArrowLeft size={16} /> All Games
-              </button>
-            </div>
-
-            <div
-              className="game-board-card"
-              style={{
-                borderRadius: '18px',
-                border: '2px solid #e2e8f0',
-                boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
-              }}
-            >
-              {activeGame === 'shop' && (
-                <AvatarShop
-                  profile={profile}
-                  onProfileUpdate={setProfile}
-                />
-              )}
-              {activeGame === 'groups' && (
-                <CompetitionZone
-                  profile={profile}
-                  groups={groups}
-                  schools={schools}
-                  initialCompCode={initialCompCode}
-                  onSwitchGroup={handleSwitchGroup}
-                  onCreateOrJoinGroup={handleCreateOrJoin}
-                  onJoinSchool={handleJoinSchool}
-                  onCompleteRound={handleCompleteRound}
-                  onWeakSpotsChange={setWeakSpots}
-                  QuizRunnerComponent={BossBattleQuiz}
-                />
-              )}
-            </div>
-          </div>
-        )}
-
-        <AdSlot slot="games-below" />
-      </div>
+      {!profile.onboarded && (
+        <PlayerOnboardingModal
+          profile={profile}
+          onComplete={(updated) => {
+            setProfile(updated);
+            playTone('victory');
+          }}
+        />
+      )}
 
       {showSaveModal && (
         <SaveCodeModal
           profile={profile}
-          onProfileUpdate={(next) => {
-            setProfile(next);
-            setNameDraft(next.name);
-          }}
+          onProfileUpdate={(updated) => setProfile(updated)}
           onClose={() => setShowSaveModal(false)}
         />
       )}
 
-      {!profile.onboarded && !initialCompCode && (
-        <PlayerOnboardingModal
-          profile={profile}
-          onComplete={(next) => {
-            setProfile(next);
-            setNameDraft(next.name);
-          }}
-        />
-      )}
+      <div className={`container journey-shell ${view !== 'map' ? 'locked-arena' : ''}`}>
+        {view === 'map' && <InstallGamesAppBanner />}
+
+        {/* Clean Top HUD */}
+        <header className="learn-hud">
+          <div className="learn-player">
+            <span
+              className="learn-avatar"
+              style={{ background: activeAvatar.bg, borderColor: activeAvatar.border }}
+            >
+              {activeAvatar.emoji}
+              <span className="learn-rank">{levelInfo.level}</span>
+            </span>
+            <div>
+              <div className="learn-player-name">{profile.name || 'Learner'}</div>
+              <div className="learn-player-meta">
+                <div className="learn-xp-bar">
+                  <div
+                    className="learn-xp-fill"
+                    style={{ width: `${Math.max(8, levelInfo.progressPct)}%` }}
+                  />
+                </div>
+                <span className="learn-player-sub">
+                  {levelInfo.title} · {profile.xp} XP
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="learn-hud-actions">
+            <span className="learn-pill coins" title="Coins">
+              <i className="fa-solid fa-coins" aria-hidden="true" /> {profile.coins || 0}
+            </span>
+            <span className="learn-pill streak" title="Daily Streak">
+              <i className="fa-solid fa-fire" aria-hidden="true" /> {profile.streak || 1}d
+            </span>
+
+            <button
+              type="button"
+              className={`learn-nav-btn ${view === 'shop' ? 'active' : ''}`}
+              onClick={() => setView(view === 'shop' ? 'map' : 'shop')}
+            >
+              <i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Shop
+            </button>
+            <button
+              type="button"
+              className={`learn-nav-btn ${view === 'compete' ? 'active' : ''}`}
+              onClick={() => setView(view === 'compete' ? 'map' : 'compete')}
+            >
+              <i className="fa-solid fa-school" aria-hidden="true" /> Schools
+            </button>
+            <button
+              type="button"
+              className={`learn-nav-btn ${view === 'badges' ? 'active' : ''}`}
+              onClick={() => setView(view === 'badges' ? 'map' : 'badges')}
+            >
+              <i className="fa-solid fa-award" aria-hidden="true" /> Badges
+            </button>
+            <button
+              type="button"
+              className="learn-nav-btn"
+              onClick={() => setShowSaveModal(true)}
+              title="Cloud Save"
+            >
+              <i className="fa-solid fa-cloud-arrow-up" aria-hidden="true" /> Save
+            </button>
+            <button
+              type="button"
+              className="learn-nav-btn icon-only"
+              onClick={handleToggleMute}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            >
+              <i className={muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'} aria-hidden="true" />
+            </button>
+            <Link
+              to="/"
+              className="learn-nav-btn icon-only"
+              title="Back to Home"
+              aria-label="Back to Home"
+            >
+              <i className="fa-solid fa-house" aria-hidden="true" />
+            </Link>
+          </div>
+        </header>
+
+        {/* Celebration / Lock Toast */}
+        {bannerToast && (
+          <div className={`journey-toast ${bannerToast.tone}`}>
+            <i
+              className={bannerToast.tone === 'lock' ? 'fa-solid fa-lock' : 'fa-solid fa-trophy'}
+              aria-hidden="true"
+            />
+            <span>{bannerToast.msg}</span>
+          </div>
+        )}
+
+        {/* ==================== MAIN VIEW: CLEAN LEVEL 1–9 HUB ==================== */}
+        {view === 'map' && (
+          <>
+            {/* Compact Hero Card */}
+            <section className="learn-hero-card">
+              <div className="learn-hero-left">
+                <div className="learn-hero-icon">
+                  <i className="fa-solid fa-book-open-reader" aria-hidden="true" />
+                </div>
+                <div>
+                  <h1>English Language</h1>
+                  <div className="learn-hero-stats">
+                    <span>{englishSummary.masteredCount}/9 Mastered</span>
+                    <span>
+                      <i className="fa-solid fa-star" aria-hidden="true" /> {englishSummary.totalStars}/{englishSummary.maxStars}
+                    </span>
+                  </div>
+                  <div className="learn-hero-progress">
+                    <div style={{ width: `${Math.round((englishSummary.masteredCount / 9) * 100)}%` }} />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="learn-continue-btn"
+                onClick={() => handleOpenLevel(activeSummary.recommendedLevel)}
+              >
+                <i className="fa-solid fa-play" aria-hidden="true" />
+                Continue Level {activeSummary.recommendedLevel}
+              </button>
+            </section>
+
+            {/* Clean Level Bands */}
+            <div className="learn-bands">
+              {JOURNEY_BIOMES.map((biome) => {
+                const band = BAND_META[biome.id] || { title: biome.title, range: '', icon: 'fa-solid fa-book' };
+                const biomeLevels = levelsList.filter((item) => biome.levels.includes(item.level));
+                const biomeUnlocked = biomeLevels.some((item) =>
+                  isTrackLevelUnlocked(profile, activeTrack, item.level)
+                );
+
+                return (
+                  <section key={biome.id}>
+                    <div className="learn-band-head">
+                      <div className="learn-band-title">
+                        <span className="learn-band-icon">
+                          <i className={band.icon} aria-hidden="true" />
+                        </span>
+                        <h2>{band.title}</h2>
+                      </div>
+                      <span className="learn-band-tag">
+                        {!biomeUnlocked && <i className="fa-solid fa-lock" aria-hidden="true" />}
+                        {band.range}
+                      </span>
+                    </div>
+
+                    <div className={`learn-grid cols-${biomeLevels.length === 2 ? '2' : biomeLevels.length === 4 ? '4' : '3'}`}>
+                      {biomeLevels.map((item) => {
+                        const cfg = getLevelConfig(activeTrack, item.level);
+                        const st = getJourneyLevelState(profile, activeTrack, item.level);
+                        const unlocked = isTrackLevelUnlocked(profile, activeTrack, item.level);
+                        const isActive = unlocked && !item.comingSoon;
+                        const isRecommended = isActive && item.level === activeSummary.recommendedLevel;
+                        const doneLessons = Array.isArray(item.structuredTopics)
+                          ? getCompletedEnglishTopics(profile, item.level).length
+                          : 0;
+
+                        return (
+                          <button
+                            key={`${activeTrack}-${item.level}`}
+                            type="button"
+                            className={`learn-level-card ${isActive ? 'active' : 'muted'} ${st.mastered ? 'mastered' : ''} ${isRecommended ? 'recommended' : ''}`}
+                            onClick={() => handleOpenLevel(item.level)}
+                          >
+                            <div className="learn-level-top">
+                              <span className="learn-level-badge">Level {item.level}</span>
+                              <div className="learn-stars" aria-label={`${st.stars} of 3 stars`}>
+                                {[1, 2, 3].map((s) => (
+                                  <i
+                                    key={s}
+                                    className={`fa-solid fa-star ${st.stars >= s ? 'filled' : 'empty'}`}
+                                    aria-hidden="true"
+                                  />
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="learn-level-body">
+                              <span className="learn-level-icon">
+                                <i className={LEVEL_ICONS[item.level] || 'fa-solid fa-book'} aria-hidden="true" />
+                              </span>
+                              <div>
+                                <h3>{cfg.displayClass}</h3>
+                                {Array.isArray(item.structuredTopics) && (
+                                  <p className="learn-level-sub">
+                                    {doneLessons}/{item.structuredTopics.length} lessons
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="learn-level-foot">
+                              {item.comingSoon ? (
+                                <span className="learn-level-status">
+                                  <i className="fa-solid fa-clock" aria-hidden="true" /> Coming soon
+                                </span>
+                              ) : unlocked ? (
+                                <span className="learn-level-cta">
+                                  {st.mastered ? (
+                                    <>
+                                      <i className="fa-solid fa-circle-check" aria-hidden="true" /> Mastered
+                                    </>
+                                  ) : (
+                                    <>
+                                      Start <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                                    </>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="learn-level-status">
+                                  <i className="fa-solid fa-lock" aria-hidden="true" /> Locked
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+
+            {/* Daily Quests */}
+            <div style={{ marginTop: '1.5rem' }}>
+              <DailyQuestsCard
+                quests={dailyQuests}
+                playerName={profile.name}
+                onQuestsChange={(q) => setDailyQuests(q)}
+                onProfileChange={(p) => setProfile(p)}
+              />
+            </div>
+          </>
+        )}
+
+        {/* ==================== LEVEL STAGE HUB (Learn / Play / Boss OR Structured English) ==================== */}
+        {view === 'level' &&
+          (isStructuredEnglish ? (
+            <EnglishCurriculumHub
+              levelConfig={levelConfig}
+              trackMeta={trackMeta}
+              levelState={activeLevelState}
+              completedTopics={completedEnglishTopics}
+              onSelectTopic={(code) => {
+                playTone('click');
+                setSelectedTopicCode(code);
+                setView('lesson');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onStartMasteryProject={() => {
+                playTone('click');
+                setView('mastery');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onBack={() => setView('map')}
+            />
+          ) : (
+            <LevelStageHub
+              levelConfig={levelConfig}
+              trackMeta={trackMeta}
+              levelState={activeLevelState}
+              lessonSetIndex={activeLessonSet.setIndex}
+              onStartLesson={() => {
+                playTone('click');
+                setView('lesson');
+              }}
+              onStartArcade={() => {
+                playTone('click');
+                setView('arcade');
+              }}
+              onStartBoss={handleStartBoss}
+              onBack={() => setView('map')}
+              nextLevelUnlocked={
+                selectedLevel < 9 && isTrackLevelUnlocked(profile, activeTrack, selectedLevel + 1)
+              }
+              onGoNextLevel={() => handleOpenLevel(selectedLevel + 1)}
+            />
+          ))}
+
+        {/* ==================== STAGE 1: MINI-LESSON + GUIDED PRACTICE ==================== */}
+        {view === 'lesson' &&
+          (isStructuredEnglish && activeStructuredTopic?.code === 'B1.01' ? (
+            <AlphabetSongTraceLesson
+              trackMeta={trackMeta}
+              playerName={profile.name}
+              lessonSetIndex={activeLessonSet.setIndex}
+              canSkipLesson={Boolean(
+                activeStructuredTopic && completedEnglishTopics.includes(activeStructuredTopic.code)
+              )}
+              onSkipLesson={handleSkipPracticedLesson}
+              nextTopicLabel={
+                nextStructuredTopic ? `Next Lesson: ${nextStructuredTopic.code}` : 'Back to Basic 1'
+              }
+              onTraceRewardEarned={handleTraceRewardEarned}
+              onGoNextTopic={handleGoNextStructuredTopic}
+              onRequestNextSet={handleRequestNextLessonSet}
+              onCompleteLesson={handleLessonComplete}
+              onBack={handleLessonBack}
+            />
+          ) : isStructuredEnglish && activeStructuredTopic?.code === 'B1.02' ? (
+            <PhonemicAwarenessLesson
+              trackMeta={trackMeta}
+              playerName={profile.name}
+              lessonSetIndex={activeLessonSet.setIndex}
+              canSkipLesson={Boolean(
+                activeStructuredTopic && completedEnglishTopics.includes(activeStructuredTopic.code)
+              )}
+              onSkipLesson={handleSkipPracticedLesson}
+              nextTopicLabel={
+                nextStructuredTopic ? `Next Lesson: ${nextStructuredTopic.code}` : 'Back to Basic 1'
+              }
+              onGoNextTopic={handleGoNextStructuredTopic}
+              onRequestNextSet={handleRequestNextLessonSet}
+              onCompleteLesson={handleLessonComplete}
+              onBack={handleLessonBack}
+            />
+          ) : isStructuredEnglish && activeStructuredTopic?.code === 'B1.03' ? (
+            <LetterBlendingLesson
+              trackMeta={trackMeta}
+              playerName={profile.name}
+              lessonSetIndex={activeLessonSet.setIndex}
+              canSkipLesson={Boolean(
+                activeStructuredTopic && completedEnglishTopics.includes(activeStructuredTopic.code)
+              )}
+              onSkipLesson={handleSkipPracticedLesson}
+              nextTopicLabel={
+                nextStructuredTopic ? `Next Lesson: ${nextStructuredTopic.code}` : 'Back to Basic 1'
+              }
+              onGoNextTopic={handleGoNextStructuredTopic}
+              onCompleteLesson={handleLessonComplete}
+              onBack={handleLessonBack}
+            />
+          ) : (
+            <LevelLessonStage
+              levelConfig={activeLessonConfig}
+              trackMeta={trackMeta}
+              playerName={profile.name}
+              lessonSetIndex={activeLessonSet.setIndex}
+              seenLessonHistory={activeLessonSet}
+              topicMeta={activeStructuredTopic}
+              skipLab={isStructuredEnglish}
+              canSkipLesson={
+                isStructuredEnglish
+                  ? Boolean(
+                      activeStructuredTopic &&
+                        completedEnglishTopics.includes(activeStructuredTopic.code)
+                    )
+                  : Boolean(activeLevelState?.lessonDone)
+              }
+              onSkipLesson={handleSkipPracticedLesson}
+              nextTopicLabel={
+                isStructuredEnglish
+                  ? nextStructuredTopic
+                    ? `Next Lesson: ${nextStructuredTopic.code}`
+                    : 'Go to Mastery Project!'
+                  : ''
+              }
+              onGoNextTopic={isStructuredEnglish ? handleGoNextStructuredTopic : null}
+              onRequestNextSet={handleRequestNextLessonSet}
+              onCompleteLesson={handleLessonComplete}
+              onBack={handleLessonBack}
+            />
+          ))}
+
+        {/* ==================== BASIC 1 ENGLISH MASTERY PROJECT ==================== */}
+        {view === 'mastery' && isStructuredEnglish && (
+          <Basic1MasteryProject
+            trackMeta={trackMeta}
+            playerName={profile.name}
+            onCompleteMastery={handleBasic1MasteryComplete}
+            onBack={() => setView('level')}
+          />
+        )}
+
+        {/* ==================== STAGE 2: LEVEL-SCOPED ARCADE DRILL ==================== */}
+        {view === 'arcade' && (
+          <div>
+            <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <button type="button" className="game-hub-back-btn" onClick={() => setView('level')}>
+                <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Level {selectedLevel} ({levelConfig.displayClass})
+              </button>
+              <span
+                className="journey-stage-pill"
+                style={{ background: trackMeta.lightBg, color: trackMeta.accentDark, borderColor: trackMeta.border }}
+              >
+                <i className="fa-solid fa-gamepad" aria-hidden="true" /> Stage 2: {levelConfig.arcadeName} · {levelConfig.displayClass}
+              </span>
+            </div>
+
+            {levelConfig.arcadeType === 'runner' && (
+              <BridgeDashRunner
+                profile={levelScopedProfile}
+                onChangeClass={() => {}}
+                onChangeSpeed={handleSpeedChange}
+                onCompleteRound={handleArcadeComplete}
+              />
+            )}
+            {levelConfig.arcadeType === 'spelling' && (
+              <BalloonPopSpelling
+                profile={levelScopedProfile}
+                onChangeClass={() => {}}
+                onChangeSpeed={handleSpeedChange}
+                onCompleteRound={handleArcadeComplete}
+              />
+            )}
+            {levelConfig.arcadeType === 'match' && (
+              <ConceptMatchGame
+                profile={levelScopedProfile}
+                onChangeClass={() => {}}
+                onCompleteRound={handleArcadeComplete}
+              />
+            )}
+          </div>
+        )}
+
+        {/* ==================== STAGE 3: LEVEL BOSS EXAM (MASTERY GATE) ==================== */}
+        {view === 'boss' && (
+          <div>
+            <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <button type="button" className="game-hub-back-btn" onClick={() => setView('level')}>
+                <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Level {selectedLevel}
+              </button>
+              <span
+                className="journey-stage-pill"
+                style={{ background: '#fef2f2', color: '#b91c1c', borderColor: '#fca5a5' }}
+              >
+                <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Stage 3: Level {selectedLevel} Boss
+                {bossIsAi ? ' · AI Exam' : ' · 60%+ to Pass'}
+              </span>
+            </div>
+
+            {loadingBossAi ? (
+              <div className="journey-stage-card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
+                <div style={{ fontSize: '2.4rem', marginBottom: '0.6rem' }}>👨🏾‍🏫</div>
+                <h3 style={{ margin: '0 0 0.4rem' }}>Ayanuvi Godsway AI is preparing your Level {selectedLevel} Boss Exam...</h3>
+                <p style={{ margin: 0, color: '#475569' }}>
+                  Crafting fresh {levelConfig.displayClass} GES {trackMeta.label} questions just for you!
+                </p>
+              </div>
+            ) : (
+              <BossBattleQuiz
+                questions={bossQuestions}
+                topicLabel={`Level ${selectedLevel} ${trackMeta.label}: ${levelConfig.topicTitle}`}
+                classLabel={levelConfig.classLabel}
+                profile={levelScopedProfile}
+                onCompleteRound={handleBossComplete}
+                onExit={() => setView('level')}
+              />
+            )}
+          </div>
+        )}
+
+        {/* ==================== UTILITY VIEWS: SHOP / SCHOOLS / BADGES ==================== */}
+        {view === 'shop' && (
+          <div>
+            <button type="button" className="game-hub-back-btn" style={{ marginBottom: '1rem' }} onClick={() => setView('map')}>
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Learn
+            </button>
+            <AvatarShop profile={profile} onProfileUpdate={(p) => setProfile(p)} />
+          </div>
+        )}
+
+        {view === 'compete' && (
+          <div>
+            <button type="button" className="game-hub-back-btn" style={{ marginBottom: '1rem' }} onClick={() => setView('map')}>
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Learn
+            </button>
+            <CompetitionZone
+              profile={profile}
+              groups={groups}
+              schools={schools}
+              onProfileChange={(p) => setProfile(p)}
+              onGroupsChange={(g) => setGroups(g)}
+              onSchoolsChange={(s) => setSchools(s)}
+            />
+          </div>
+        )}
+
+        {view === 'badges' && (
+          <div className="journey-stage-card">
+            <button type="button" className="game-hub-back-btn" style={{ marginBottom: '1rem' }} onClick={() => setView('map')}>
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Learn
+            </button>
+            <h2 style={{ marginBottom: '0.35rem' }}>Badges</h2>
+            <p style={{ color: 'var(--text-light)', marginBottom: '1.25rem' }}>
+              Master English levels to unlock every badge.
+            </p>
+            <div className="journey-badges-grid">
+              {BADGES.map((b) => {
+                const earned = b.check(profile);
+                return (
+                  <div key={b.id} className={`journey-badge-item ${earned ? 'earned' : ''}`}>
+                    <i
+                      className="fa-solid fa-award"
+                      style={{ fontSize: '1.35rem', color: earned ? '#eab308' : '#94a3b8' }}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <strong>{b.label}</strong>
+                      <p>{b.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {view === 'map' && (
+          <div className="learn-footer-links">
+            <span>Free GES English &amp; Phonics Hub (Basic 1–9)</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+              <Link to="/blog">
+                <i className="fa-solid fa-newspaper" aria-hidden="true" /> Guides
+              </Link>
+              <Link to="/tools">
+                <i className="fa-solid fa-sliders" aria-hidden="true" /> SBA Tools
+              </Link>
+              <Link to="/privacy">
+                <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Privacy
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {view === 'map' && <AdSlot slot="games-below" />}
+      </div>
     </div>
   );
 }

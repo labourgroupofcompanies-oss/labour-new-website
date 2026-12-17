@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Smartphone, Download, Share, PlusSquare, X, CheckCircle2 } from 'lucide-react';
 
 function isRunningStandalone() {
   if (typeof window === 'undefined') return false;
@@ -81,19 +80,19 @@ export default function InstallGamesAppBanner() {
       <div
         style={{
           backgroundColor: '#f0fdf4',
-          border: '2px solid #86efac',
+          border: '1px solid #86efac',
           borderRadius: '14px',
-          padding: '0.9rem 1.1rem',
-          marginBottom: '1.25rem',
+          padding: '0.7rem 1rem',
+          marginBottom: '1rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '0.75rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: '#14532d', fontWeight: 700, fontSize: '0.9rem' }}>
-          <CheckCircle2 size={20} color="#16a34a" style={{ flexShrink: 0 }} />
-          <span>Labour Games App installed! Tap the icon on your phone home screen anytime to open straight to the games.</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: '#14532d', fontWeight: 600, fontSize: '0.86rem' }}>
+          <i className="fa-solid fa-circle-check" style={{ color: '#16a34a' }} aria-hidden="true" />
+          <span>Labour Learn installed!</span>
         </div>
         <button
           type="button"
@@ -101,7 +100,7 @@ export default function InstallGamesAppBanner() {
           aria-label="Close notice"
           style={{ background: 'none', border: 'none', color: '#15803d', cursor: 'pointer', padding: '4px' }}
         >
-          <X size={16} />
+          <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </div>
     );
@@ -110,12 +109,12 @@ export default function InstallGamesAppBanner() {
   return (
     <div
       style={{
-        background: 'linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%)',
-        border: '2px solid #93c5fd',
-        borderRadius: '16px',
-        padding: '1rem 1.15rem',
-        marginBottom: '1.35rem',
-        boxShadow: '0 6px 18px rgba(29, 78, 216, 0.08)',
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: '14px',
+        padding: '0.7rem 1rem',
+        marginBottom: '1rem',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
       }}
     >
       <div
@@ -124,34 +123,28 @@ export default function InstallGamesAppBanner() {
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '0.85rem',
+          gap: '0.75rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 220px' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <span
             style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              backgroundColor: '#1d4ed8',
-              color: '#ffffff',
-              display: 'flex',
+              width: '34px',
+              height: '34px',
+              borderRadius: '10px',
+              backgroundColor: '#eff6ff',
+              color: '#1d4ed8',
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              boxShadow: '0 4px 10px rgba(29, 78, 216, 0.25)',
             }}
           >
-            <Smartphone size={22} />
-          </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a', lineHeight: 1.25 }}>
-              Install Games App on Your Phone
-            </div>
-            <div style={{ fontSize: '0.82rem', color: '#334155', marginTop: '2px' }}>
-              One tap from your home screen opens straight into the games for your child.
-            </div>
-          </div>
+            <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
+          </span>
+          <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+            Install Labour Learn App
+          </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -160,17 +153,17 @@ export default function InstallGamesAppBanner() {
             className="btn btn-primary"
             onClick={handleInstallClick}
             style={{
-              padding: '0.58rem 1.05rem',
-              fontSize: '0.86rem',
-              borderRadius: '10px',
-              fontWeight: 700,
+              padding: '0.42rem 0.85rem',
+              fontSize: '0.8rem',
+              borderRadius: '9px',
+              fontWeight: 600,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
             }}
           >
-            <Download size={15} />
-            {hasNativePrompt ? 'Install App' : ios ? 'How to Install' : 'Install App'}
+            <i className="fa-solid fa-download" aria-hidden="true" />
+            {hasNativePrompt ? 'Install' : ios ? 'How to Install' : 'Install'}
           </button>
 
           <button
@@ -178,18 +171,18 @@ export default function InstallGamesAppBanner() {
             onClick={handleDismiss}
             aria-label="Dismiss install banner"
             style={{
-              background: 'rgba(255,255,255,0.7)',
-              border: '1px solid #bfdbfe',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
               borderRadius: '8px',
-              color: '#475569',
+              color: '#64748b',
               cursor: 'pointer',
-              padding: '0.45rem',
+              padding: '0.38rem 0.5rem',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <X size={16} />
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -197,42 +190,26 @@ export default function InstallGamesAppBanner() {
       {showGuide && (
         <div
           style={{
-            marginTop: '0.85rem',
-            padding: '0.8rem 0.95rem',
-            borderRadius: '12px',
-            backgroundColor: '#ffffff',
-            border: '1px solid #bfdbfe',
-            fontSize: '0.84rem',
-            color: '#0f172a',
-            lineHeight: 1.55,
+            marginTop: '0.7rem',
+            padding: '0.65rem 0.85rem',
+            borderRadius: '10px',
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            fontSize: '0.8rem',
+            color: '#334155',
+            lineHeight: 1.5,
           }}
         >
           {ios ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>Install on iPhone / iPad (Safari):</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Share size={15} color="#1d4ed8" style={{ flexShrink: 0 }} />
-                <span>
-                  1. Tap the <strong>Share</strong> button at the bottom of Safari.
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <PlusSquare size={15} color="#1d4ed8" style={{ flexShrink: 0 }} />
-                <span>
-                  2. Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
-                </span>
-              </div>
-            </div>
+            <span>
+              <i className="fa-solid fa-arrow-up-from-bracket" style={{ color: '#1d4ed8', marginRight: 6 }} aria-hidden="true" />
+              Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
+            </span>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>Install on Android (Chrome / Edge):</div>
-              <div>
-                1. Tap the <strong>3-dot menu (⋮)</strong> at the top-right of your browser.
-              </div>
-              <div>
-                2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>, then tap <strong>Install</strong>.
-              </div>
-            </div>
+            <span>
+              <i className="fa-solid fa-ellipsis-vertical" style={{ color: '#1d4ed8', marginRight: 6 }} aria-hidden="true" />
+              Tap browser menu (⋮) → <strong>Install app</strong>.
+            </span>
           )}
         </div>
       )}

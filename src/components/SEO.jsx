@@ -19,10 +19,22 @@ export const seoMetadata = {
       'Complete the Labour Edu school registration form with your personal and school details to receive your account, download link, and setup assistance.',
     type: 'website',
   },
-  games: {
-    title: 'Educational Games for Students & Classrooms | Labour Edu',
+  learn: {
+    title: 'Labour Learn | Free GES English Learning Hub (Basic 1–JHS 3) | Labour Edu',
     description:
-      'Play free browser-based Mental Math, Spelling Bee, Ghana & School Quiz, and Memory Match games designed for Ghanaian learners and teachers.',
+      'Interactive, curriculum-aligned English and phonics lessons, alphabet tracing, letter blending, and mastery quizzes for Ghanaian Basic 1 to JHS 3 learners.',
+    type: 'website',
+  },
+  games: {
+    title: 'Labour Learn | Free GES English Learning Hub (Basic 1–JHS 3) | Labour Edu',
+    description:
+      'Interactive, curriculum-aligned English and phonics lessons, alphabet tracing, letter blending, and mastery quizzes for Ghanaian Basic 1 to JHS 3 learners.',
+    type: 'website',
+  },
+  tools: {
+    title: 'Free GES SBA 50:50 & BECE Aggregate Calculators | Labour Edu',
+    description:
+      'Free online GES School-Based Assessment (SBA) 50:50 score converter and WAEC BECE 6-subject aggregate calculator with grading tables and worked examples for Ghana schools.',
     type: 'website',
   },
   blog: {
@@ -68,11 +80,13 @@ export const seoMetadata = {
   },
 };
 
-export default function SEO({ pageKey, customTitle, customDesc }) {
+export default function SEO({ pageKey, customTitle, customDesc, article = null }) {
   const baseMeta = seoMetadata[pageKey] || seoMetadata.home;
   const title = customTitle || baseMeta.title;
   const description = customDesc || baseMeta.description;
-  const canonicalUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}`;
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const canonicalUrl = `https://labouredu.app${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;
+  const ogImage = article?.image || 'https://labouredu.app/assets/ant_logo.png';
 
   useEffect(() => {
     document.title = title;
@@ -96,14 +110,14 @@ export default function SEO({ pageKey, customTitle, customDesc }) {
 
     setMetaTag('property', 'og:title', title);
     setMetaTag('property', 'og:description', description);
-    setMetaTag('property', 'og:type', 'website');
+    setMetaTag('property', 'og:type', article ? 'article' : 'website');
     setMetaTag('property', 'og:url', canonicalUrl);
-    setMetaTag('property', 'og:image', '/assets/ant_logo.png');
+    setMetaTag('property', 'og:image', ogImage);
 
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', title);
     setMetaTag('name', 'twitter:description', description);
-    setMetaTag('name', 'twitter:image', '/assets/ant_logo.png');
+    setMetaTag('name', 'twitter:image', ogImage);
 
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {
@@ -112,7 +126,41 @@ export default function SEO({ pageKey, customTitle, customDesc }) {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonicalUrl);
-  }, [title, description, canonicalUrl, pageKey]);
+
+    const existingLd = document.getElementById('seo-article-jsonld');
+    if (article) {
+      const ldScript = existingLd || document.createElement('script');
+      ldScript.id = 'seo-article-jsonld';
+      ldScript.type = 'application/ld+json';
+      ldScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: article.title,
+        description,
+        image: ogImage,
+        author: {
+          '@type': 'Organization',
+          name: article.author || 'Labour Edu Editorial Team',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Labour Edu',
+          logo: {
+            '@type': 'ImageObject',
+            url: 'https://labouredu.app/assets/ant_logo.png',
+          },
+        },
+        datePublished: article.datePublished || '2026-08-28',
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalUrl,
+        },
+      });
+      if (!existingLd) document.head.appendChild(ldScript);
+    } else if (existingLd) {
+      existingLd.remove();
+    }
+  }, [title, description, canonicalUrl, ogImage, pageKey, article]);
 
   return null;
 }

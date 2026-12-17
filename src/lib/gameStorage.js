@@ -21,6 +21,18 @@ export const BADGES = [
   { id: 'daily_hero', label: 'Daily Champ', desc: 'Complete a Daily Challenge', check: (p) => Boolean(p.lastDailyDate) },
   { id: 'streak_3', label: '3-Day Streak', desc: 'Play 3 days in a row', check: (p) => p.streak >= 3 },
   { id: 'team_player', label: 'Team Captain', desc: 'Join or create a group', check: (p) => Boolean(p.groupCode) },
+  {
+    id: 'basic4_master',
+    label: 'Level 4 Gatekeeper',
+    desc: 'Master Level 4 in English to unlock Upper Levels',
+    check: (p) => Boolean(p.journeyProgress?.english?.[4]?.mastered),
+  },
+  {
+    id: 'bece_legend',
+    label: 'Level 9 BECE Champ',
+    desc: 'Master Level 9 (Basic 9) in English',
+    check: (p) => Boolean(p.journeyProgress?.english?.[9]?.mastered),
+  },
 ];
 
 export function getLevelInfo(xp) {
@@ -92,6 +104,7 @@ export function loadProfile() {
     avatarId: 'cadet',
     unlockedAvatars: ['cadet'],
     highScores: {},
+    journeyProgress: { maths: {}, english: {} },
     roundsPlayed: 0,
     totalCorrect: 0,
     totalAnswered: 0,
@@ -120,6 +133,14 @@ export function loadProfile() {
     if (!merged.highScores || typeof merged.highScores !== 'object') {
       merged.highScores = {};
     }
+    const cloudJourney = merged.highScores.__journey;
+    const rawJourney = merged.journeyProgress && typeof merged.journeyProgress === 'object'
+      ? merged.journeyProgress
+      : (cloudJourney && typeof cloudJourney === 'object' ? cloudJourney : {});
+    merged.journeyProgress = {
+      maths: rawJourney.maths && typeof rawJourney.maths === 'object' ? rawJourney.maths : {},
+      english: rawJourney.english && typeof rawJourney.english === 'object' ? rawJourney.english : {},
+    };
     return merged;
   } catch {
     return fallback;
@@ -390,41 +411,6 @@ export const DEFAULT_COMPETITIONS = [
     leaderboard: [
       { player: 'Abigail A.', team: 'EAGLES', score: 3, total: 3 },
       { player: 'David K.', team: 'STARS', score: 2, total: 3 },
-    ],
-  },
-  {
-    code: 'MTH-202',
-    title: 'Primary Math Cup',
-    creator: 'Labour Edu',
-    classRange: 'Basic 4 – Basic 6',
-    subject: 'Mathematics',
-    topic: 'Fractions & Perimeter',
-    mode: 'ai',
-    questions: [
-      {
-        q: 'What is 3/4 + 1/4?',
-        options: ['1/2', '1', '4/8', '2'],
-        answer: 1,
-        hint: 'Add the top numbers: 3 + 1 = 4, and 4/4 equals 1 whole.',
-        explanation: '3/4 + 1/4 = 4/4 = 1.',
-      },
-      {
-        q: 'What is the perimeter of a rectangle with length 10 cm and width 4 cm?',
-        options: ['14 cm', '28 cm', '40 cm', '20 cm'],
-        answer: 1,
-        hint: 'Add all four sides: 10 + 4 + 10 + 4.',
-        explanation: 'Perimeter = 2 × (10 + 4) = 28 cm.',
-      },
-      {
-        q: 'What is 50% of 80?',
-        options: ['20', '30', '40', '60'],
-        answer: 2,
-        hint: '50% means half.',
-        explanation: 'Half of 80 is 40.',
-      },
-    ],
-    leaderboard: [
-      { player: 'Kwame M.', team: 'LIONS', score: 3, total: 3 },
     ],
   },
 ];
@@ -1005,6 +991,10 @@ export async function restorePlayerFromSupabase(rawName) {
       avatarId: r.avatar_id || 'cadet',
       unlockedAvatars: Array.isArray(r.unlocked_avatars) && r.unlocked_avatars.length > 0 ? r.unlocked_avatars : ['cadet'],
       highScores: r.high_scores && typeof r.high_scores === 'object' ? r.high_scores : {},
+      journeyProgress:
+        r.high_scores && typeof r.high_scores === 'object' && r.high_scores.__journey
+          ? r.high_scores.__journey
+          : { maths: {}, english: {} },
       streak: Number(r.streak) || 1,
       roundsPlayed: Number(r.rounds_played) || 0,
       totalCorrect: Number(r.total_correct) || 0,
@@ -1053,4 +1043,224 @@ export async function signInOrCreateByName(rawName, schoolClass = 'JHS 1') {
   });
   syncPlayerToSupabase(created);
   return { ok: true, restored: false, profile: created };
+}
+
+/* ============================================================================
+   LEVEL 1–9 GES JOURNEY PROGRESSION (Parallel Maths & English Tracks)
+   - Levels 1–4 are unlocked from the start (players are encouraged to start at 1)
+   - Levels 5–9 are locked until Level 4 is mastered, then each level N unlocks N+1
+   ============================================================================ */
+export const MAX_OPEN_START_LEVEL = 4;
+export const TOTAL_JOURNEY_LEVELS = 9;
+
+export function getJourneyLevelState(profile, track, level) {
+  const safeTrack = track === 'english' ? 'english' : 'maths';
+  const entry = profile?.journeyProgress?.[safeTrack]?.[level];
+  return {
+    lessonDone: Boolean(entry?.lessonDone),
+    arcadeDone: Boolean(entry?.arcadeDone),
+    bossBestPct: Number(entry?.bossBestPct) || 0,
+    stars: Number(entry?.stars) || 0,
+    mastered: Boolean(entry?.mastered),
+  };
+}
+
+export function isTrackLevelUnlocked(profile, track, level) {
+  const lvl = Number(level);
+  if (lvl <= MAX_OPEN_START_LEVEL) return true;
+  if (lvl > TOTAL_JOURNEY_LEVELS) return false;
+  const prev = getJourneyLevelState(profile, track, lvl - 1);
+  return prev.mastered;
+}
+
+export function getTrackSummary(profile, track) {
+  let masteredCount = 0;
+  let totalStars = 0;
+  let maxUnlockedLevel = MAX_OPEN_START_LEVEL;
+  let recommendedLevel = 1;
+  let foundRecommended = false;
+
+  for (let lvl = 1; lvl <= TOTAL_JOURNEY_LEVELS; lvl += 1) {
+    const state = getJourneyLevelState(profile, track, lvl);
+    const unlocked = isTrackLevelUnlocked(profile, track, lvl);
+    if (unlocked) maxUnlockedLevel = lvl;
+    if (state.mastered) masteredCount += 1;
+    totalStars += state.stars;
+    if (!foundRecommended && unlocked && !state.mastered) {
+      recommendedLevel = lvl;
+      foundRecommended = true;
+    }
+  }
+  if (!foundRecommended) recommendedLevel = TOTAL_JOURNEY_LEVELS;
+
+  return {
+    masteredCount,
+    totalStars,
+    maxStars: TOTAL_JOURNEY_LEVELS * 3,
+    maxUnlockedLevel,
+    recommendedLevel,
+  };
+}
+
+/**
+ * Records progress on a Journey Level stage ('lesson' | 'arcade' | 'boss').
+ * Passing the Level Boss (>= 60% accuracy) masters the level and unlocks level + 1.
+ */
+export function recordJourneyStage(track, level, stage, { scorePct = 0, passed = false } = {}) {
+  const safeTrack = track === 'english' ? 'english' : 'maths';
+  const lvl = Math.max(1, Math.min(TOTAL_JOURNEY_LEVELS, Number(level) || 1));
+  const profile = loadProfile();
+  const prev = getJourneyLevelState(profile, safeTrack, lvl);
+
+  const nextEntry = { ...prev };
+  if (stage === 'lesson') {
+    nextEntry.lessonDone = true;
+  } else if (stage === 'arcade') {
+    nextEntry.arcadeDone = true;
+  } else if (stage === 'boss') {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(scorePct) || 0)));
+    nextEntry.bossBestPct = Math.max(prev.bossBestPct, pct);
+    const isPass = passed || pct >= 60;
+    if (isPass) {
+      const earnedStars = pct >= 95 ? 3 : pct >= 80 ? 2 : 1;
+      nextEntry.stars = Math.max(prev.stars, earnedStars);
+      nextEntry.mastered = true;
+    }
+  }
+
+  const newlyMastered = !prev.mastered && nextEntry.mastered;
+  const unlockedNextLevel = newlyMastered && lvl >= MAX_OPEN_START_LEVEL && lvl < TOTAL_JOURNEY_LEVELS ? lvl + 1 : null;
+
+  const nextJourney = {
+    maths: { ...(profile.journeyProgress?.maths || {}) },
+    english: { ...(profile.journeyProgress?.english || {}) },
+  };
+  nextJourney[safeTrack][lvl] = nextEntry;
+
+  const nextHighScores = {
+    ...(profile.highScores || {}),
+    __journey: nextJourney,
+  };
+
+  const updated = saveProfile({
+    ...profile,
+    journeyProgress: nextJourney,
+    highScores: nextHighScores,
+  });
+  syncPlayerToSupabase(updated);
+
+  return {
+    profile: updated,
+    entry: nextEntry,
+    newlyMastered,
+    unlockedNextLevel,
+  };
+}
+
+/* ============================================================================
+   PER-TOPIC LESSON SET ROTATION TRACKER
+   Tracks how many times a learner has visited a topic's Stage 1 lesson so
+   returning to the same topic always delivers a fresh set of cards & checks.
+   ============================================================================ */
+const LESSON_SETS_KEY = 'labour_lesson_sets_v1';
+
+function loadAllLessonSets() {
+  try {
+    const raw = localStorage.getItem(LESSON_SETS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAllLessonSets(map) {
+  try {
+    localStorage.setItem(LESSON_SETS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getLessonSetState(track, level, topicCode = '') {
+  const safeTrack = track === 'english' ? 'english' : 'maths';
+  const lvl = Math.max(1, Math.min(TOTAL_JOURNEY_LEVELS, Number(level) || 1));
+  const key = topicCode ? `${safeTrack}_L${lvl}_${topicCode}` : `${safeTrack}_L${lvl}`;
+  const all = loadAllLessonSets();
+  const entry = all[key];
+  return {
+    setIndex: Math.max(0, Number(entry?.setIndex) || 0),
+    seenTitles: Array.isArray(entry?.seenTitles) ? entry.seenTitles : [],
+    seenExamples: Array.isArray(entry?.seenExamples) ? entry.seenExamples : [],
+  };
+}
+
+export function advanceLessonSet(track, level, { titles = [], examples = [], topicCode = '' } = {}) {
+  const safeTrack = track === 'english' ? 'english' : 'maths';
+  const lvl = Math.max(1, Math.min(TOTAL_JOURNEY_LEVELS, Number(level) || 1));
+  const key = topicCode ? `${safeTrack}_L${lvl}_${topicCode}` : `${safeTrack}_L${lvl}`;
+  const all = loadAllLessonSets();
+  const prev = getLessonSetState(safeTrack, lvl, topicCode);
+
+  const nextTitles = Array.from(
+    new Set([...titles.filter(Boolean), ...prev.seenTitles])
+  ).slice(0, 24);
+  const nextExamples = Array.from(
+    new Set([...examples.filter(Boolean), ...prev.seenExamples])
+  ).slice(0, 24);
+
+  const next = {
+    setIndex: prev.setIndex + 1,
+    seenTitles: nextTitles,
+    seenExamples: nextExamples,
+  };
+  all[key] = next;
+  saveAllLessonSets(all);
+  return next;
+}
+
+/* ============================================================================
+   STRUCTURED ENGLISH TOPIC PROGRESSION (e.g. B1.01 – B1.18)
+   Tracks which individual lessons have been completed (practice passed)
+   so each lesson unlocks the next and all 18 unlock the Mastery Project.
+   ============================================================================ */
+export function getCompletedEnglishTopics(profile, level = 1) {
+  const lvl = Math.max(1, Math.min(TOTAL_JOURNEY_LEVELS, Number(level) || 1));
+  const entry = profile?.journeyProgress?.english?.[lvl];
+  return Array.isArray(entry?.completedTopics) ? entry.completedTopics : [];
+}
+
+export function markEnglishTopicCompleted(level, topicCode) {
+  const lvl = Math.max(1, Math.min(TOTAL_JOURNEY_LEVELS, Number(level) || 1));
+  const code = String(topicCode || '').trim();
+  if (!code) return { profile: loadProfile(), completedTopics: [] };
+
+  const profile = loadProfile();
+  const prev = getJourneyLevelState(profile, 'english', lvl);
+  const existing = getCompletedEnglishTopics(profile, lvl);
+  const completedTopics = existing.includes(code) ? existing : [...existing, code];
+
+  const nextEntry = {
+    ...prev,
+    lessonDone: true,
+    completedTopics,
+  };
+
+  const nextJourney = {
+    maths: { ...(profile.journeyProgress?.maths || {}) },
+    english: { ...(profile.journeyProgress?.english || {}) },
+  };
+  nextJourney.english[lvl] = nextEntry;
+
+  const updated = saveProfile({
+    ...profile,
+    journeyProgress: nextJourney,
+    highScores: {
+      ...(profile.highScores || {}),
+      __journey: nextJourney,
+    },
+  });
+  syncPlayerToSupabase(updated);
+
+  return { profile: updated, completedTopics };
 }

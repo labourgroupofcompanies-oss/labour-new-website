@@ -5,9 +5,9 @@ import { Menu, X, Download } from 'lucide-react';
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
   { to: '/guide', label: 'How It Works' },
-  { to: '/#referral', label: 'Refer & Earn' },
+  { to: '/tools', label: 'SBA & BECE Tools' },
   { to: '/blog', label: 'Blog' },
-  { to: '/games', label: 'Games' },
+  { to: '/learn', label: 'Learn' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];

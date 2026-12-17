@@ -66,10 +66,48 @@ export default function About() {
 
           <h2 style={{ fontSize: '1.5rem' }}>Beyond report cards: Free educational resources</h2>
           <p>
-            In addition to our report card software, this website publishes practical articles on GES
-            School-Based Assessment (SBA) guidelines, BECE preparation, and free browser-based
-            educational games that learners and teachers can use for classroom practice.
+            In addition to our report card software, Labour Edu maintains an open library of practical
+            guides on Ghana Education Service (GES) School-Based Assessment (SBA), NaCCA Standard-Based
+            Curriculum lesson planning, BECE revision strategies, free online{' '}
+            <Link to="/tools" style={{ textDecoration: 'underline', color: 'var(--primary-blue)' }}>
+              SBA &amp; BECE calculators
+            </Link>
+            , and our interactive{' '}
+            <Link to="/learn" style={{ textDecoration: 'underline', color: 'var(--primary-blue)' }}>
+              Basic 1–JHS 3 English learning hub
+            </Link>
+            .
           </p>
+
+          <h2 id="editorial-standards" style={{ fontSize: '1.5rem', marginTop: '2.25rem', scrollMarginTop: '90px' }}>
+            Editorial Standards &amp; Content Review
+          </h2>
+          <p>
+            Every article and calculator on Labour Edu is researched and written by the{' '}
+            <strong>Labour Edu Editorial Team</strong> in consultation with practicing basic school
+            teachers, headteachers, and assessment coordinators in Ghana.
+          </p>
+          <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-muted)', lineHeight: 1.75, marginBottom: '1.5rem' }}>
+            <li>
+              <strong>Curriculum Alignment:</strong> Guides on continuous assessment, strand indicators,
+              and BECE grading are cross-checked against publicly available NaCCA, GES, and WAEC
+              curriculum frameworks.
+            </li>
+            <li>
+              <strong>Independence:</strong> Labour Edu is an independent Ghanaian educational
+              technology publisher and is not affiliated with GES, NaCCA, or WAEC. Where official
+              circulars apply, we link directly to the relevant government portal.
+            </li>
+            <li>
+              <strong>Corrections &amp; Updates:</strong> Education policies and exam formats evolve. If
+              you notice an outdated detail or would like to suggest a topic for Ghanaian educators,
+              please{' '}
+              <Link to="/contact" style={{ textDecoration: 'underline', color: 'var(--primary-blue)' }}>
+                contact our editorial desk
+              </Link>
+              .
+            </li>
+          </ul>
 
           <div
             style={{

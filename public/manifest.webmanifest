@@ -1,15 +1,15 @@
 {
-  "id": "/games",
-  "name": "Labour Edu Games",
-  "short_name": "Labour Games",
-  "description": "Fun AI Quiz, Math, Spelling, and Competition learning games for students in Ghana.",
-  "start_url": "/games?source=pwa",
+  "id": "/learn",
+  "name": "Labour Learn",
+  "short_name": "Labour Learn",
+  "description": "Interactive GES English & Phonics lessons, tracing, letter blending, and quizzes for students in Ghana.",
+  "start_url": "/learn?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",
   "theme_color": "#1d4ed8",
-  "categories": ["education", "games", "kids"],
+  "categories": ["education", "kids"],
   "icons": [
     {
       "src": "/pwa-192.png",
@@ -26,9 +26,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Play Games Hub",
-      "short_name": "Games",
-      "url": "/games",
+      "name": "Open Labour Learn",
+      "short_name": "Learn",
+      "url": "/learn",
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     }
   ]

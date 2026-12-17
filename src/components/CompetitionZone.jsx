@@ -32,9 +32,8 @@ const CLASS_RANGES = [
 ];
 
 const SUBJECTS = [
-  'Mathematics',
-  'Integrated Science',
   'English Language',
+  'Integrated Science',
   'Social Studies',
   'Computing / ICT',
   'RME',
@@ -72,7 +71,7 @@ export default function CompetitionZone({
     });
   }, []);
 
-  // If opened via a shared link (/games?comp=CODE), fetch it from Supabase even on another phone
+  // If opened via a shared link (/learn?comp=CODE), fetch it from Supabase even on another phone
   useEffect(() => {
     if (!initialCompCode) return;
     fetchCompetitionByCode(initialCompCode).then((found) => {
@@ -84,7 +83,7 @@ export default function CompetitionZone({
   const [createMode, setCreateMode] = useState('ai'); // 'ai' | 'manual'
   const [title, setTitle] = useState('');
   const [classRange, setClassRange] = useState('JHS 1 – JHS 3');
-  const [subject, setSubject] = useState('Mathematics');
+  const [subject, setSubject] = useState('English Language');
   const [topic, setTopic] = useState('');
   const [aiCount, setAiCount] = useState(5);
   const [generating, setGenerating] = useState(false);
@@ -183,7 +182,7 @@ export default function CompetitionZone({
   };
 
   const buildShareUrl = (comp) => {
-    const link = `${window.location.origin}/games?comp=${encodeURIComponent(comp.code)}`;
+    const link = `${window.location.origin}/learn?comp=${encodeURIComponent(comp.code)}`;
     return `https://wa.me/?text=${encodeURIComponent(
       `Compete in "${comp.title}" (${comp.classRange} • ${comp.subject}) on Labour Edu! Code: ${comp.code}\nPlay here: ${link}`
     )}`;
@@ -230,7 +229,7 @@ export default function CompetitionZone({
   }
 
   const sortedGroups = [...groups].sort((a, b) => (b.score || 0) - (a.score || 0));
-  const teamInviteUrl = `${window.location.origin}/games?group=${encodeURIComponent(profile.groupCode)}`;
+  const teamInviteUrl = `${window.location.origin}/learn?group=${encodeURIComponent(profile.groupCode)}`;
   const teamWhatsapp = `https://wa.me/?text=${encodeURIComponent(
     `Join my team "${profile.groupName}" (Code: ${profile.groupCode}) on Labour Edu Competition Zone: ${teamInviteUrl}`
   )}`;

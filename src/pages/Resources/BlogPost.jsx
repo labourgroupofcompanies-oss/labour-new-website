@@ -13,91 +13,89 @@ import { blogApi, isSupabaseConfigured } from '../../lib/supabase';
 import { DEFAULT_BLOG_POSTS } from '../../data/defaultBlogPosts';
 import { formatImageUrl } from '../../lib/formatImageUrl';
 
+function normalizePost(p) {
+  return {
+    id: p.id,
+    title: p.title,
+    slug: p.slug || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    category: p.category || 'Curriculum & Assessment',
+    targetRole: p.target_role || p.targetRole || 'Headteachers & Teachers',
+    featuredBadge: p.featured_badge || p.featuredBadge || '',
+    readTime: p.read_time || p.readTime || '7 min read',
+    summary: p.summary,
+    content: p.content,
+    author: p.author || 'Labour Edu Editorial Team',
+    date: p.date,
+    coverImage: p.cover_image || p.coverImage,
+    tags: Array.isArray(p.tags) ? p.tags : (p.tags ? p.tags.split(',').map(t => t.trim()) : []),
+    officialSourceUrl: p.official_source_url || p.officialSourceUrl || null,
+    isPublished: p.is_published !== undefined ? p.is_published : true,
+  };
+}
+
+function findInitialPost(slug) {
+  const builtIn = DEFAULT_BLOG_POSTS.map(normalizePost);
+  return builtIn.find(p => p.slug === slug || String(p.id) === slug) || null;
+}
+
+function findInitialRelated(foundPost) {
+  if (!foundPost) return [];
+  const builtIn = DEFAULT_BLOG_POSTS.map(normalizePost);
+  const sameCategory = builtIn.filter(p => p.slug !== foundPost.slug && p.category === foundPost.category);
+  const others = builtIn.filter(p => p.slug !== foundPost.slug && p.category !== foundPost.category);
+  return [...sameCategory, ...others].slice(0, 3);
+}
+
 export default function BlogPost() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [relatedPosts, setRelatedPosts] = useState([]);
+  const initialPost = findInitialPost(slug);
+  const [post, setPost] = useState(initialPost);
+  const [loading, setLoading] = useState(!initialPost);
+  const [relatedPosts, setRelatedPosts] = useState(() => findInitialRelated(initialPost));
   const [copied, setCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Fetch article by slug
+  // Fetch article by slug (synchronous built-in first, live Supabase background sync)
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
+    const localMatch = findInitialPost(slug);
+    if (localMatch) {
+      setPost(localMatch);
+      setRelatedPosts(findInitialRelated(localMatch));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     async function loadPost() {
-      let foundPost = null;
-      let allPosts = [];
-      let supabaseConnected = false;
+      let foundPost = localMatch;
+      let allPosts = DEFAULT_BLOG_POSTS.map(normalizePost);
 
-      // 1. Try Supabase
+      // 1. Try Supabase for live / newly published articles
       if (isSupabaseConfigured()) {
         try {
           const dbPosts = await blogApi.getAll();
-          if (Array.isArray(dbPosts)) {
-            supabaseConnected = true;
-            allPosts = dbPosts.map(p => ({
-              id: p.id,
-              title: p.title,
-              slug: p.slug || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-              category: p.category || 'GES Directives & Policy',
-              targetRole: p.target_role || p.targetRole || 'Headteachers & Teachers',
-              featuredBadge: p.featured_badge || p.featuredBadge,
-              readTime: p.read_time || p.readTime || '5 min read',
-              summary: p.summary,
-              content: p.content,
-              author: p.author || 'Labour Edu Editorial Desk',
-              date: p.date,
-              coverImage: p.cover_image || p.coverImage,
-              tags: Array.isArray(p.tags) ? p.tags : (p.tags ? p.tags.split(',').map(t => t.trim()) : []),
-              officialSourceUrl: p.official_source_url || p.officialSourceUrl,
-              viewsCount: p.views_count || p.viewsCount || 100,
-              isPublished: p.is_published !== undefined ? p.is_published : true
-            }));
-
-            // Sync clean cache
+          if (Array.isArray(dbPosts) && dbPosts.length > 0) {
+            allPosts = dbPosts.map(normalizePost);
             localStorage.setItem('labour_blog_posts', JSON.stringify(allPosts));
-            foundPost = allPosts.find(p => p.slug === slug || String(p.id) === slug) || null;
+            const dbMatch = allPosts.find(p => p.slug === slug || String(p.id) === slug) || null;
+            if (dbMatch) {
+              foundPost = dbMatch;
+            }
           }
         } catch (err) {
-          console.warn('Supabase fetch failed in BlogPost, using fallback data:', err);
-        }
-      }
-
-      // 2. Fallback to localStorage or DEFAULT_BLOG_POSTS ONLY if Supabase could not be connected
-      if (!supabaseConnected) {
-        const savedPosts = localStorage.getItem('labour_blog_posts');
-        if (savedPosts) {
-          try {
-            allPosts = JSON.parse(savedPosts);
-            foundPost = allPosts.find(p => p.slug === slug || String(p.id) === slug) || null;
-          } catch (e) {
-            allPosts = DEFAULT_BLOG_POSTS;
-            foundPost = allPosts.find(p => p.slug === slug || String(p.id) === slug) || null;
-          }
-        } else {
-          allPosts = DEFAULT_BLOG_POSTS;
-          foundPost = allPosts.find(p => p.slug === slug || String(p.id) === slug) || null;
+          console.warn('Supabase fetch failed in BlogPost, using built-in article:', err);
         }
       }
 
       if (isMounted) {
         if (foundPost) {
           setPost(foundPost);
-
-          // Find 3 related posts (same category, or other posts from current live list)
-          const related = allPosts
-            .filter(p => (p.slug !== foundPost.slug && p.id !== foundPost.id) && (p.category === foundPost.category || true))
-            .slice(0, 3);
-          setRelatedPosts(related);
-
-          // Increment view count in Supabase asynchronously
-          if (isSupabaseConfigured() && foundPost.id) {
-            blogApi.incrementViews(foundPost.id, foundPost.viewsCount).catch(() => {});
-          }
+          const sameCategory = allPosts.filter(p => p.slug !== foundPost.slug && p.category === foundPost.category);
+          const others = allPosts.filter(p => p.slug !== foundPost.slug && p.category !== foundPost.category);
+          setRelatedPosts([...sameCategory, ...others].slice(0, 3));
         } else {
           setPost(null);
           setRelatedPosts([]);
@@ -178,18 +176,21 @@ export default function BlogPost() {
     );
   }
 
-  const currentArticleUrl = typeof window !== 'undefined' ? window.location.href : `https://labouredu.com/blog/${post.slug}`;
+  const currentArticleUrl = typeof window !== 'undefined' ? window.location.href : `https://labouredu.app/blog/${post.slug}`;
   const whatsappShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(post.title)}%0A%0A${encodeURIComponent(currentArticleUrl)}`;
-
-  // Role pill color styling
-  const roleColor = '#2563EB';
 
   return (
     <div style={{ padding: '7.5rem 0 6rem 0', background: '#FAFAFA', minHeight: '100vh' }}>
       <SEO 
         pageKey="blog" 
-        customTitle={`${post.title} | Labour Edu Blog & Directives`}
-        customDesc={post.summary || "Educational insights, GES SBA directives, and continuous assessment reporting guides for Ghanaian basic schools."}
+        customTitle={`${post.title} | Labour Edu`}
+        customDesc={post.summary || "Practical educational guides on GES SBA assessment, BECE preparation, and classroom teaching for Ghanaian basic schools."}
+        article={{
+          title: post.title,
+          author: post.author || 'Labour Edu Editorial Team',
+          image: post.coverImage,
+          datePublished: post.date,
+        }}
       />
 
       {/* Floating Toast Notification */}
@@ -342,13 +343,15 @@ export default function BlogPost() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <strong style={{ fontSize: '0.95rem', color: '#09090B', fontWeight: 700 }}>
-                    {post.author || 'Labour Edu Editorial Desk'}
+                    {post.author || 'Labour Edu Editorial Team'}
                   </strong>
-                  <ShieldCheck size={16} color="#10B981" title="Verified GES & School ERP Specialist" />
                 </div>
-                <span style={{ fontSize: '0.78rem', color: '#64748B', display: 'block', marginTop: '1px' }}>
-                  Curriculum &amp; Educational Systems Architect
-                </span>
+                <Link
+                  to="/about#editorial-standards"
+                  style={{ fontSize: '0.78rem', color: '#2563EB', display: 'inline-block', marginTop: '1px', textDecoration: 'underline' }}
+                >
+                  Labour Edu Editorial Standards
+                </Link>
               </div>
             </div>
 
@@ -359,10 +362,6 @@ export default function BlogPost() {
               <span>•</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <Clock size={14} color="#94A3B8" /> {post.readTime}
-              </span>
-              <span>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <Eye size={14} color="#94A3B8" /> {post.viewsCount ? `${post.viewsCount.toLocaleString()} views` : '1.2k views'}
               </span>
             </div>
           </div>
@@ -419,69 +418,66 @@ export default function BlogPost() {
           <BlogMarkdown content={post.content || post.summary} />
         </article>
 
-        {/* 6. 🏛️ OFFICIAL DOCUMENT VERIFICATION & CITATION BOX */}
-        <div className="blog-verification-box" style={{
-          background: '#09090B',
-          borderRadius: '16px',
-          padding: '1.5rem 1.75rem',
-          color: '#FFFFFF',
-          marginBottom: '2rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1.25rem',
-          boxShadow: '0 10px 30px rgba(9, 9, 11, 0.15)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', maxWidth: '600px' }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: 'rgba(245, 158, 11, 0.15)',
-              color: '#F59E0B',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}>
-              <ShieldCheck size={24} />
-            </div>
-            <div>
-              <div style={{ fontSize: '0.78rem', color: '#F59E0B', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '2px' }}>
-                Verified Official Source Citation
+        {/* 6. EXTERNAL OFFICIAL REFERENCE (Only shown when an actual reference URL is provided) */}
+        {post.officialSourceUrl && (
+          <div className="blog-verification-box" style={{
+            background: '#F8FAFC',
+            borderRadius: '14px',
+            padding: '1.35rem 1.6rem',
+            border: '1px solid #CBD5E1',
+            marginBottom: '2rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1.25rem',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', maxWidth: '600px' }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: '#EFF6FF',
+                color: '#2563EB',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <BookOpen size={20} />
               </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#F8FAFC', lineHeight: '1.4' }}>
-                This directive breakdown is cross-referenced with Ghana Education Service (GES) &amp; WAEC regulatory gazettes.
+              <div>
+                <div style={{ fontSize: '0.76rem', color: '#2563EB', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '2px' }}>
+                  Further Official Reference
+                </div>
+                <div style={{ fontSize: '0.9rem', color: '#334155', lineHeight: '1.5' }}>
+                  Labour Edu is an independent platform. Always verify official circulars, exam dates, and policy updates directly on the relevant agency portal.
+                </div>
               </div>
             </div>
-          </div>
 
-          <a
-            href={post.officialSourceUrl || 'https://ges.gov.gh'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn"
-            style={{
-              background: '#2563EB',
-              color: '#FFFFFF',
-              border: 'none',
-              padding: '0.7rem 1.4rem',
-              borderRadius: '10px',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
-            }}
-          >
-            <span>Verify Official Circular</span>
-            <ExternalLink size={15} />
-          </a>
-        </div>
+            <a
+              href={post.officialSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+              style={{
+                padding: '0.6rem 1.2rem',
+                borderRadius: '10px',
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span>Visit Official Portal</span>
+              <ExternalLink size={14} />
+            </a>
+          </div>
+        )}
 
         {/* 7. 📲 1-CLICK WHATSAPP SHARE & COPY LINK BAR */}
         <div className="blog-share-bar" style={{
@@ -580,97 +576,44 @@ export default function BlogPost() {
           </div>
         )}
 
-        {/* 9. 🚀 HIGH-CONVERTING SCHOOL CONVERSION / LEAD CAPTURE CTA CARD */}
+        {/* 9. FREE TOOLS & RESOURCES CALLOUT */}
         <div className="blog-cta-card" style={{
-          background: 'linear-gradient(135deg, #09090B 0%, #1E3A8A 100%)',
-          borderRadius: '20px',
-          padding: '2.75rem 2.5rem',
-          color: '#FFFFFF',
-          marginBottom: '4rem',
-          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
-          position: 'relative',
-          overflow: 'hidden'
+          background: '#FFFFFF',
+          borderRadius: '18px',
+          padding: '2rem',
+          border: '1px solid #E2E8F0',
+          marginBottom: '3.5rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1.25rem',
         }}>
-          <div style={{ maxWidth: '660px', position: 'relative', zIndex: 2 }}>
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(239, 68, 68, 0.2)',
-              color: '#FCA5A5',
-              padding: '4px 12px',
-              borderRadius: '20px',
-              fontWeight: 700,
-              fontSize: '0.78rem',
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-              marginBottom: '1rem',
-              border: '1px solid rgba(239, 68, 68, 0.3)'
-            }}>
-              <AlertCircle size={14} color="#EF4444" /> Stop Vacation-Week Broadsheet Panic
-            </div>
-
+          <div style={{ maxWidth: '580px' }}>
             <h2 style={{
-              fontSize: 'clamp(1.5rem, 3.5vw, 2.15rem)',
+              fontSize: '1.3rem',
               fontWeight: 800,
-              lineHeight: 1.25,
-              color: '#FFFFFF',
-              margin: '0 0 1rem 0',
-              fontFamily: "'Outfit', sans-serif"
+              color: '#09090B',
+              margin: '0 0 0.5rem 0',
             }}>
-              Tired of Sleepless Nights, Calculation Errors &amp; Vacation-Week Exam Chaos?
+              Explore Free Classroom &amp; Assessment Tools
             </h2>
-
             <p style={{
-              fontSize: '1.05rem',
-              lineHeight: '1.65',
-              color: 'rgba(255, 255, 255, 0.88)',
-              margin: '0 0 1.75rem 0'
+              fontSize: '0.95rem',
+              lineHeight: '1.6',
+              color: '#475569',
+              margin: 0,
             }}>
-              Let Labour Edu generate all your terminal report cards and broadsheets for you in minutes — 100% offline.
+              Calculate GES 50:50 SBA scores and BECE 6-subject aggregates online, or let learners practice English &amp; Phonics in our free curriculum learning hub.
             </p>
-
-            <div className="blog-cta-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <a
-                href="https://wa.me/233245660622?text=Hello%20Labour%20Edu!%20I%20am%20a%20Basic%20School%20Headteacher%2FProprietor.%20I%20want%20to%20eliminate%20end-of-term%20broadsheet%20calculation%20stress%20and%20automate%20our%20terminal%20report%20cards."
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  background: '#25D366',
-                  color: '#FFFFFF',
-                  padding: '0.85rem 1.65rem',
-                  borderRadius: '12px',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 15px rgba(37, 211, 102, 0.4)'
-                }}
-              >
-                <MessageCircle size={18} /> Get Instant Relief for Your School
-              </a>
-
-              <Link
-                to="/register"
-                style={{
-                  background: '#FFFFFF',
-                  color: '#09090B',
-                  padding: '0.85rem 1.5rem',
-                  borderRadius: '12px',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <span>Register Your School</span>
-                <ArrowRight size={16} />
-              </Link>
-            </div>
+          </div>
+          <div className="blog-cta-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Link to="/tools" className="btn btn-primary" style={{ padding: '0.75rem 1.25rem' }}>
+              Open SBA &amp; BECE Calculators
+            </Link>
+            <Link to="/learn" className="btn btn-secondary" style={{ padding: '0.75rem 1.25rem' }}>
+              Open Learning Hub
+            </Link>
           </div>
         </div>
 

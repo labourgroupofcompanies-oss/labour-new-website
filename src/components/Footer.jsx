@@ -54,16 +54,9 @@ export default function Footer() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.88rem' }}>
               <Link to="/" style={{ color: '#94a3b8' }}>Home</Link>
               <Link to="/guide" style={{ color: '#94a3b8' }}>How It Works</Link>
+              <Link to="/tools" style={{ color: '#94a3b8' }}>SBA &amp; BECE Calculators</Link>
               <Link to="/register" style={{ color: '#94a3b8' }}>Download &amp; Register</Link>
-              <a
-                href="https://portal.labouredu.com/agent"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: '#94a3b8' }}
-              >
-                Refer &amp; Earn (50%)
-              </a>
-              <Link to="/games" style={{ color: '#94a3b8' }}>Educational Games</Link>
+              <Link to="/learn" style={{ color: '#94a3b8' }}>Learn</Link>
               <Link to="/blog" style={{ color: '#94a3b8' }}>Education Blog</Link>
             </div>
           </div>

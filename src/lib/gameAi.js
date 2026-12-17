@@ -1225,3 +1225,461 @@ export async function askAiTutorFollowUp({
 
   return `The correct answer is "${correctAnswer}" rather than "${chosenAnswer}". ${baseExplanation}`;
 }
+
+/* ============================================================================
+   LEVEL 1–9 JOURNEY AI TUTOR & DYNAMIC GES QUESTION GENERATORS
+   ============================================================================ */
+
+/**
+ * Live "Ask Coach Ray" AI teacher inside any Level 1–9 teaching card.
+ * Speaks in warm, simple Ghanaian teacher English (plain text, ideal for read-aloud).
+ */
+export async function askCoachRayLesson({
+  track = 'english',
+  level = 1,
+  classLabel = 'Basic 1',
+  cardTitle = '',
+  cardBody = '',
+  studentName = 'Champion',
+  prompt = 'Give me another simple Ghanaian example.',
+}) {
+  const firstName = String(studentName || 'Champion').trim().split(/\s+/)[0] || 'Champion';
+  const subjectName = track === 'english' ? 'English Language' : 'Mathematics';
+  const cleanPrompt = String(prompt || '').trim() || 'Explain this more simply with another Ghanaian example.';
+
+  try {
+    const data = await callGroqChat({
+      temperature: 0.65,
+      jsonMode: false,
+      messages: [
+        {
+          role: 'system',
+          content:
+            `You are Ayanuvi Godsway, a warm, encouraging Ghanaian male school teacher teaching ${subjectName} to ${firstName} in ${classLabel} (Level ${level} of the Ghana GES/NaCCA syllabus). Reply in 2 to 3 short, friendly, spoken-style sentences using everyday Ghanaian examples (like Kofi, Ama, mangoes, Accra, cedis, school). Do NOT use markdown symbols like **, *, #, or bullet points so your reply sounds natural when read aloud.`,
+        },
+        {
+          role: 'user',
+          content: `Current lesson card: "${cardTitle}"\nLesson summary: "${cardBody}"\n\n${firstName} asks: "${cleanPrompt}"`,
+        },
+      ],
+    });
+
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (reply) {
+      return { ok: true, ai: true, reply: reply.replace(/[*#_`]+/g, '') };
+    }
+  } catch {
+    // fall through to offline Coach Ray response
+  }
+
+  return {
+    ok: true,
+    ai: false,
+    reply: `Great question, ${firstName}! Remember: ${cardBody} Try spotting examples of "${cardTitle}" right around your home or classroom today.`,
+  };
+}
+
+/**
+ * Ensures every lesson flashcard icon accurately matches its label.
+ * Never shows US dollar symbols ($ / 💵 / 💰 / 💲) for Ghana Cedis or mismatched items!
+ */
+const ACCURATE_VISUAL_MAP = [
+  [/\b(cedi|cedis|pesewa|pesewas|gh₵|money|change|price|profit|cost)\b/i, 'GH₵'],
+  [/\b(mango|mangoes)\b/i, '🥭'],
+  [/\b(banana|bananas|plantain)\b/i, '🍌'],
+  [/\b(pineapple|pineapples)\b/i, '🍍'],
+  [/\b(orange|oranges)\b/i, '🍊'],
+  [/\b(apple|apples)\b/i, '🍎'],
+  [/\b(coconut|coconuts)\b/i, '🥥'],
+  [/\b(rice|jollof|waakye)\b/i, '🍚'],
+  [/\b(bread)\b/i, '🍞'],
+  [/\b(water)\b/i, '💧'],
+  [/\b(goat|goats)\b/i, '🐐'],
+  [/\b(dog|dogs)\b/i, '🐕'],
+  [/\b(cat|cats)\b/i, '🐈'],
+  [/\b(fish|fishes)\b/i, '🐟'],
+  [/\b(chicken|hen|hens)\b/i, '🐓'],
+  [/\b(cow|cows)\b/i, '🐄'],
+  [/\b(bird|birds)\b/i, '🐦'],
+  [/\b(lion|lions)\b/i, '🦁'],
+  [/\b(elephant|elephants)\b/i, '🐘'],
+  [/\b(book|books|textbook)\b/i, '📘'],
+  [/\b(pencil|pencils)\b/i, '✏️'],
+  [/\b(pen|pens)\b/i, '🖊️'],
+  [/\b(bag|bags|backpack)\b/i, '🎒'],
+  [/\b(ball|balls|football)\b/i, '⚽'],
+  [/\b(cup|cups)\b/i, '🥤'],
+  [/\b(chair|chairs)\b/i, '🪑'],
+  [/\b(clock|time|hour)\b/i, '🕒'],
+  [/\b(ruler|length)\b/i, '📏'],
+  [/\b(school|classroom)\b/i, '🏫'],
+  [/\b(hospital|clinic)\b/i, '🏥'],
+  [/\b(market|shop|stall|store)\b/i, '🏪'],
+  [/\b(house|home)\b/i, '🏠'],
+  [/\b(church)\b/i, '⛪'],
+  [/\b(mosque)\b/i, '🕌'],
+  [/\b(bus|trotro)\b/i, '🚌'],
+  [/\b(car|taxi)\b/i, '🚗'],
+  [/\b(boat|ship|harbour)\b/i, '⛵'],
+  [/\b(ghana)\b/i, '🇬🇭'],
+  [/\b(accra|kumasi|tamale|takoradi|cape coast|city|town)\b/i, '🏙️'],
+  [/\b(river|lake|sea|volta)\b/i, '🌊'],
+  [/\b(farm|garden|tree|forest)\b/i, '🌳'],
+  [/\b(teacher|headteacher)\b/i, '👩🏾‍🏫'],
+  [/\b(doctor|nurse)\b/i, '👩🏾‍⚕️'],
+  [/\b(farmer)\b/i, '👨🏾‍🌾'],
+  [/\b(police|officer)\b/i, '👮🏾'],
+  [/\b(mother|mum|mama|auntie|woman)\b/i, '👩🏾'],
+  [/\b(father|dad|papa|uncle|man)\b/i, '👨🏾'],
+  [/\b(boy|kofi|kwame|yaw|kojo|kwesi)\b/i, '👦🏾'],
+  [/\b(girl|ama|esi|abena|akosua|efua|yaa)\b/i, '👧🏾'],
+  [/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|march|january|december)\b/i, '📅'],
+  [/\b(triangle)\b/i, '🔺'],
+  [/\b(circle)\b/i, '⚪'],
+  [/\b(square)\b/i, '🟦'],
+];
+
+const BANNED_CURRENCY_EMOJIS = /[💵💲💰💸💴💶💷]/;
+
+function resolveAccurateVisual(label, rawEmoji) {
+  const cleanLabel = String(label || '').trim();
+  for (const [pattern, visual] of ACCURATE_VISUAL_MAP) {
+    if (pattern.test(cleanLabel)) {
+      return visual;
+    }
+  }
+  const candidate = String(rawEmoji || '').trim();
+  if (!candidate || BANNED_CURRENCY_EMOJIS.test(candidate)) {
+    return '📘';
+  }
+  return candidate;
+}
+
+/**
+ * Generates a brand-new set of 4 visual flashcards, a fresh worked example,
+ * and conversational Ayanuvi Godsway teachLines for the current teaching card!
+ */
+export async function generateAiCardVariation({
+  track = 'english',
+  level = 1,
+  classLabel = 'Basic 1',
+  cardTitle = '',
+  cardBody = '',
+  previousLabels = [],
+  studentName = 'Champion',
+}) {
+  const firstName = String(studentName || 'Champion').trim() || 'Champion';
+  const subjectName = track === 'english' ? 'English Language' : 'Mathematics';
+  const avoid = previousLabels.length > 0 ? previousLabels.join(', ') : 'none';
+  const nonce = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+  try {
+    const parsed = await callGroqJson(
+      `You are Ayanuvi Godsway, a warm Ghanaian ${subjectName} teacher for ${classLabel} (GES/NaCCA syllabus). Return ONLY valid JSON with no markdown.`,
+      `Create a brand-new set of 4 visual example flashcards and a fresh worked example for this lesson card:
+Card Title: "${cardTitle}"
+Concept: "${cardBody}"
+Student Name: ${firstName}
+Do NOT reuse any of these previous examples: ${avoid}
+Variety seed: ${nonce}
+
+Use authentic Ghanaian everyday examples (people, places, fruits, school items, animals, Ghana Cedis).
+CRITICAL VISUAL ACCURACY RULE:
+- Every "emoji" MUST strictly and literally match its "label" (never pick a random or wrong picture!).
+- NEVER use US dollar emojis (💵, 💰, 💲, 💸) for Ghana Cedis or money — use "GH₵" as the emoji string for any Cedi/money example!
+- Pick concrete labels that have an exact, unmistakable emoji (e.g. Nurse 👩🏾‍⚕️, Hospital 🏥, Mango 🥭, Pineapple 🍍, Goat 🐐, Bus 🚌, School 🏫, Ghana 🇬🇭, Pencil ✏️, Football ⚽).
+Each visualItem must have:
+- "emoji": 1 fitting emoji
+- "label": short 1-3 word example
+- "tag": short 1-2 word category label
+- "teachLine": 1 warm, conversational sentence Ayanuvi Godsway speaks to explain why this item fits the rule.
+
+Return ONLY JSON:
+{
+  "visualItems": [
+    {"emoji":"👩🏾‍⚕️","label":"Nurse","tag":"Person","teachLine":"Look at Nurse! A nurse is a person who cares for us, so Nurse is a noun."}
+  ],
+  "example": "A fresh Ghanaian example sentence showing the rule clearly.",
+  "teachOutro": "1 warm spoken sentence explaining the example and inviting ${firstName} to try Quick Practice.",
+  "tip": "1 short memorable tip."
+}`
+    );
+
+    if (
+      parsed &&
+      Array.isArray(parsed.visualItems) &&
+      parsed.visualItems.length >= 2 &&
+      typeof parsed.example === 'string'
+    ) {
+      const cleanItems = parsed.visualItems.slice(0, 4).map((it) => {
+        const cleanLabel = String(it.label || 'Example').trim();
+        return {
+          emoji: resolveAccurateVisual(cleanLabel, it.emoji),
+          label: cleanLabel,
+          tag: String(it.tag || 'Example').trim(),
+          teachLine: String(it.teachLine || `Look at ${cleanLabel}. That is ${it.tag}.`)
+            .replace(/[*#_`]+/g, '')
+            .trim(),
+        };
+      });
+      return {
+        ok: true,
+        ai: true,
+        variation: {
+          visualItems: cleanItems,
+          example: String(parsed.example).replace(/[*#_`]+/g, '').trim(),
+          teachOutro: String(parsed.teachOutro || parsed.example).replace(/[*#_`]+/g, '').trim(),
+          tip: String(parsed.tip || '').replace(/[*#_`]+/g, '').trim(),
+        },
+      };
+    }
+  } catch {
+    // fall through to offline variation
+  }
+
+  return { ok: false, ai: false, variation: null };
+}
+
+/**
+ * Safely converts an AI question with { question, correctAnswer, wrongOptions, explanation }
+ * into a verified 4-option multiple-choice item where the answer index is computed in code (never guessed by AI!).
+ */
+function buildVerifiedAiChoice(item) {
+  if (!item) return null;
+  const qText = String(item.q || item.question || '').trim();
+  const correct = String(item.correctAnswer || '').trim();
+  const rawWrongs = Array.isArray(item.wrongOptions) ? item.wrongOptions : [];
+  if (!qText || !correct || rawWrongs.length < 3) return null;
+
+  const seen = new Set([correct]);
+  const wrongs = [];
+  for (const w of rawWrongs) {
+    const clean = String(w || '').trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      wrongs.push(clean);
+    }
+    if (wrongs.length === 3) break;
+  }
+  if (wrongs.length < 3) return null;
+
+  const options = [correct, ...wrongs];
+  for (let i = options.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  const answer = options.indexOf(correct);
+  if (answer < 0) return null;
+
+  const exp = String(item.explanation || `The correct answer is "${correct}".`)
+    .replace(/[*#_`]+/g, '')
+    .trim();
+
+  return {
+    q: qText,
+    question: qText,
+    options,
+    answer,
+    explanation: exp,
+    hint: exp,
+    aiGenerated: true,
+  };
+}
+
+/**
+ * Generates 1 brand-new Quick Check question strictly on the current teaching card.
+ */
+export async function generateAiCardPractice({
+  track = 'english',
+  level = 1,
+  classLabel = 'Basic 1',
+  cardTitle = '',
+  cardBody = '',
+  previousQuestion = '',
+}) {
+  const subjectName = track === 'english' ? 'English Language' : 'Mathematics';
+  const nonce = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+  try {
+    const parsed = await callGroqJson(
+      `You are a strict Ghanaian GES/NaCCA ${subjectName} teacher for ${classLabel}. Double-check your answer before responding. ONLY "correctAnswer" may be true, and ALL THREE "wrongOptions" MUST be unambiguously FALSE. Return ONLY valid JSON.`,
+      `Create 1 brand-new, simple, 100% factually accurate multiple-choice practice question strictly testing this lesson card:
+Title: "${cardTitle}"
+Rule: "${cardBody}"
+Class: ${classLabel} (Level ${level})
+Do NOT repeat: "${previousQuestion}"
+Seed: ${nonce}
+
+Return ONLY JSON:
+{"question":"...","correctAnswer":"the single right option","wrongOptions":["wrong1","wrong2","wrong3"],"explanation":"1 short encouraging teacher sentence explaining why correctAnswer is right."}`
+    );
+
+    const verified = buildVerifiedAiChoice(parsed);
+    if (verified) {
+      return { ok: true, ai: true, question: verified };
+    }
+  } catch {
+    // ignore and return fallback indicator
+  }
+  return { ok: false, ai: false, question: null };
+}
+
+/**
+ * Generates 6 fresh GES Level Boss questions for a specific Level (1–9) & Track (maths/english),
+ * seamlessly falling back to the built-in syllabus bank if offline or invalid.
+ */
+export async function generateAiLevelBossQuestions({
+  track = 'maths',
+  level = 1,
+  classLabel = 'Basic 1',
+  topicTitle = '',
+  gesStrands = '',
+  fallbackQuestions = [],
+}) {
+  const subjectName = track === 'english' ? 'English Language' : 'Mathematics';
+  const nonce = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+
+  try {
+    const parsed = await callGroqJson(
+      `You are a senior Ghanaian GES/NaCCA ${subjectName} examiner creating a Level ${level} (${classLabel}) Boss Exam. Double-check every calculation and grammar rule. ONLY "correctAnswer" may be true, and ALL THREE "wrongOptions" MUST be clearly FALSE. Return ONLY valid JSON.`,
+      `Create 6 fresh, engaging multiple-choice questions for ${classLabel} (${subjectName}) covering: ${topicTitle}.
+GES Strands: ${gesStrands}.
+Use Ghanaian names and contexts (Kofi, Ama, GH₵ cedis, Accra, Kumasi) where natural. Keep questions concise and age-appropriate for ${classLabel}. Variety seed: ${nonce}.
+
+Return ONLY JSON:
+{"questions":[{"q":"...","correctAnswer":"exact right option","wrongOptions":["wrong1","wrong2","wrong3"],"explanation":"1 short clear teacher tip"}]}`
+    );
+
+    const raw = Array.isArray(parsed?.questions) ? parsed.questions : [];
+    const valid = raw.map(buildVerifiedAiChoice).filter(Boolean);
+
+    if (valid.length >= 4) {
+      // Top up with fallback questions if AI returned 4 or 5 valid items
+      const combined = [...valid, ...fallbackQuestions].slice(0, 6);
+      return { questions: combined, isAi: true };
+    }
+  } catch {
+    // fall back cleanly
+  }
+
+  return { questions: fallbackQuestions, isAi: false };
+}
+
+/**
+ * Generates a brand-new complete Lesson Set (teaching cards + visual flashcards + verified Quick Checks)
+ * under the exact same topic when a learner returns to Stage 1: Learn It.
+ */
+export async function generateAiLessonSet({
+  track = 'maths',
+  level = 1,
+  classLabel = 'Basic 1',
+  topicTitle = '',
+  gesStrands = '',
+  cardCount = 2,
+  seenTitles = [],
+  seenExamples = [],
+  studentName = 'Champion',
+  setNumber = 2,
+}) {
+  const firstName = String(studentName || 'Champion').trim() || 'Champion';
+  const subjectName = track === 'english' ? 'English Language' : 'Mathematics';
+  const count = Math.max(2, Math.min(4, Number(cardCount) || 2));
+  const avoidTitles = seenTitles.length > 0 ? seenTitles.slice(0, 12).join(' | ') : 'none';
+  const avoidExamples = seenExamples.length > 0 ? seenExamples.slice(0, 8).join(' | ') : 'none';
+  const nonce = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+  const includeVisualItems = level <= 3;
+
+  try {
+    const parsed = await callGroqJson(
+      `You are Ayanuvi Godsway, a warm, strict Ghanaian GES/NaCCA ${subjectName} teacher for ${classLabel} (Level ${level}). Double-check every calculation and grammar rule. For every check question, ONLY "correctAnswer" may be true, and ALL THREE "wrongOptions" MUST be unambiguously FALSE. Return ONLY valid JSON with no markdown.`,
+      `Create Lesson Set #${setNumber}: ${count} brand-new teaching cards under the EXACT SAME topic:
+Topic: "${topicTitle}"
+GES Strands: "${gesStrands}"
+Class: ${classLabel} (Level ${level})
+Student Name: ${firstName}
+Do NOT repeat these previous card titles: ${avoidTitles}
+Do NOT repeat these previous examples: ${avoidExamples}
+Variety seed: ${nonce}
+
+Use fresh, authentic Ghanaian everyday examples (Kofi, Ama, Kwame, Esi, mangoes, waakye, GH₵ cedis, Accra, Kumasi, Tamale, school, market).
+CRITICAL RULES:
+- Stay strictly inside "${topicTitle}" for ${classLabel}.
+- Never use US dollar emojis (💵, 💰, 💲, 💸) — use "GH₵" for money.
+- Avoid markdown symbols like **, *, #, or backticks so text reads aloud cleanly.
+- Each card must include:
+  - "icon": 1 fitting emoji
+  - "title": fresh 3-7 word card title
+  - "body": 1-2 short, clear teaching sentences
+  - "teachIntro": 1 warm spoken intro sentence for ${firstName}
+  ${includeVisualItems ? '- "visualItems": array of 4 objects {"emoji":"...","label":"short 1-3 words","tag":"1-2 word category","teachLine":"1 warm spoken sentence"}' : '- "visualItems": []'}
+  - "example": 1 fresh worked Ghanaian example
+  - "teachOutro": 1 warm spoken sentence inviting ${firstName} to tap Quick Practice
+  - "tip": 1 short memorable tip
+  - "check": {"question":"...","correctAnswer":"single right option","wrongOptions":["wrong1","wrong2","wrong3"],"explanation":"1 short encouraging sentence explaining why correctAnswer is right"}
+
+Return ONLY JSON:
+{"slides":[...]}`
+    );
+
+    const rawSlides = Array.isArray(parsed?.slides) ? parsed.slides : [];
+    const cleanSlides = [];
+
+    for (const raw of rawSlides.slice(0, count)) {
+      const title = String(raw?.title || '').replace(/[*#_`]+/g, '').trim();
+      const body = String(raw?.body || '').replace(/[*#_`]+/g, '').trim();
+      const example = String(raw?.example || '').replace(/[*#_`]+/g, '').trim();
+      const check = buildVerifiedAiChoice(raw?.check);
+
+      if (!title || !body || !example || !check) continue;
+
+      const rawItems = Array.isArray(raw?.visualItems) ? raw.visualItems : [];
+      const visualItems = rawItems
+        .slice(0, 4)
+        .filter((it) => it && String(it.label || '').trim())
+        .map((it) => {
+          const cleanLabel = String(it.label).replace(/[*#_`]+/g, '').trim();
+          return {
+            emoji: resolveAccurateVisual(cleanLabel, it.emoji),
+            label: cleanLabel,
+            tag: String(it.tag || 'Example').replace(/[*#_`]+/g, '').trim(),
+            teachLine: String(it.teachLine || `Look at ${cleanLabel}. That is ${it.tag || 'an example'}.`)
+              .replace(/[*#_`]+/g, '')
+              .trim(),
+          };
+        });
+
+      cleanSlides.push({
+        badge: `SET #${setNumber} • CARD ${cleanSlides.length + 1} OF ${count}`,
+        icon: resolveAccurateVisual(title, raw?.icon),
+        title,
+        body,
+        teachIntro: String(raw?.teachIntro || `${title}. ${body}`).replace(/[*#_`]+/g, '').trim(),
+        visualItems: visualItems.length >= 2 ? visualItems : undefined,
+        example,
+        teachOutro: String(raw?.teachOutro || `For example: ${example}. Now tap Quick Practice!`)
+          .replace(/[*#_`]+/g, '')
+          .trim(),
+        tip: String(raw?.tip || 'Take your time and apply the rule step by step.')
+          .replace(/[*#_`]+/g, '')
+          .trim(),
+        check,
+        aiGenerated: true,
+      });
+    }
+
+    if (cleanSlides.length >= 2) {
+      return {
+        ok: true,
+        ai: true,
+        slides: cleanSlides.map((s, idx) => ({
+          ...s,
+          badge: `AI SET #${setNumber} • CARD ${idx + 1} OF ${cleanSlides.length}`,
+        })),
+      };
+    }
+  } catch {
+    // fall through to offline generator
+  }
+
+  return { ok: false, ai: false, slides: null };
+}

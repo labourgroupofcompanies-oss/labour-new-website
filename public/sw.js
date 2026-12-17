@@ -1,6 +1,6 @@
-// Labour Edu Games — Lightweight Service Worker for PWA installability
-const CACHE_NAME = 'labour-edu-pwa-v1';
-const CORE_SHELL = ['/', '/games', '/manifest.webmanifest', '/pwa-192.png', '/pwa-512.png'];
+// Labour Learn — Lightweight Service Worker for PWA installability
+const CACHE_NAME = 'labour-edu-pwa-v2';
+const CORE_SHELL = ['/', '/learn', '/manifest.webmanifest', '/pwa-192.png', '/pwa-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

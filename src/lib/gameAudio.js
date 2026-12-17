@@ -282,6 +282,42 @@ export function playTone(type = 'correct') {
         playSynth(engine, { freq: n.f, start: now + n.t, duration: n.d, volume: 0.15, type: 'triangle', harmonic: 2 });
       });
       playSynth(engine, { freq: 293.66, start: now + 0.29, duration: 0.36, volume: 0.12, type: 'sine' });
+    } else if (type === 'yay') {
+      // Joyful "Yee!" rising reward sound + sparkle chime before teacher speaks
+      playSynth(engine, {
+        freq: 440,
+        slideTo: 880,
+        start: now,
+        duration: 0.22,
+        volume: 0.16,
+        type: 'triangle',
+        harmonic: 2,
+      });
+      const cheerNotes = [
+        { f: 523.25, t: 0.08, d: 0.12 },
+        { f: 659.25, t: 0.17, d: 0.12 },
+        { f: 783.99, t: 0.26, d: 0.14 },
+        { f: 1046.5, t: 0.35, d: 0.32 },
+      ];
+      cheerNotes.forEach((n) => {
+        playSynth(engine, {
+          freq: n.f,
+          start: now + n.t,
+          duration: n.d,
+          volume: 0.16,
+          type: 'triangle',
+          harmonic: 2,
+        });
+      });
+      playNoise(engine, {
+        start: now + 0.34,
+        duration: 0.2,
+        volume: 0.08,
+        filterType: 'bandpass',
+        freq: 2800,
+        slideTo: 4800,
+        q: 1.2,
+      });
     } else if (type === 'win' || type === 'grandWin') {
       // Full celebratory arcade victory fanfare with bass + sparkling C-major chord!
       const fanfare = [

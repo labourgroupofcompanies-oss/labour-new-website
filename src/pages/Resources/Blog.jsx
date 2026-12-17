@@ -30,12 +30,32 @@ async function sha256(message) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+function normalizePost(p) {
+  return {
+    id: p.id,
+    title: p.title,
+    slug: p.slug || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    category: p.category || 'Curriculum & Assessment',
+    targetRole: p.target_role || p.targetRole || 'Headteachers & Teachers',
+    featuredBadge: p.featured_badge || p.featuredBadge || '',
+    readTime: p.read_time || p.readTime || '7 min read',
+    summary: p.summary,
+    content: p.content,
+    author: p.author || 'Labour Edu Editorial Team',
+    date: p.date,
+    coverImage: p.cover_image || p.coverImage,
+    tags: Array.isArray(p.tags) ? p.tags : (p.tags ? p.tags.split(',').map(t => t.trim()) : []),
+    officialSourceUrl: p.official_source_url || p.officialSourceUrl || null,
+    isPublished: p.is_published !== undefined ? p.is_published : true,
+  };
+}
+
 export default function Blog() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState(() => DEFAULT_BLOG_POSTS.map(normalizePost));
+  const [loading, setLoading] = useState(false);
 
   // Filters from query or state
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
@@ -100,48 +120,34 @@ export default function Blog() {
     if (isSupabaseConfigured()) {
       try {
         const dbPosts = await blogApi.getAll();
-        if (Array.isArray(dbPosts)) {
-          const loaded = dbPosts.map(p => ({
-            id: p.id,
-            title: p.title,
-            slug: p.slug || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-            category: p.category || 'GES Directives & Policy',
-            targetRole: p.target_role || p.targetRole || 'Headteachers & Teachers',
-            featuredBadge: p.featured_badge || p.featuredBadge,
-            readTime: p.read_time || p.readTime || '5 min read',
-            summary: p.summary,
-            content: p.content,
-            author: p.author || 'Labour Edu Editorial Desk',
-            date: p.date,
-            coverImage: p.cover_image || p.coverImage,
-            tags: Array.isArray(p.tags) ? p.tags : (p.tags ? p.tags.split(',').map(t => t.trim()) : []),
-            officialSourceUrl: p.official_source_url || p.officialSourceUrl,
-            viewsCount: p.views_count || p.viewsCount || 120,
-            isPublished: p.is_published !== undefined ? p.is_published : true
-          }));
+        if (Array.isArray(dbPosts) && dbPosts.length > 0) {
+          const loaded = dbPosts.map(normalizePost);
 
-          // Live Supabase is the absolute source of truth:
-          // Deleted posts in Supabase table will immediately be removed here.
           setPosts(loaded);
           safeCachePosts(loaded);
           setLoading(false);
           return;
         }
       } catch (err) {
-        console.warn('Supabase fetch failed in Blog listing, loading local cache:', err);
+        console.warn('Supabase fetch failed in Blog listing, keeping built-in articles:', err);
       }
     }
 
-    // Fallback ONLY when Supabase connection fails or is unconfigured
+    // Fallback to built-in curated articles (prefer DEFAULT_BLOG_POSTS if cache is smaller/stale)
     const saved = localStorage.getItem('labour_blog_posts');
     if (saved) {
       try {
-        setPosts(JSON.parse(saved));
-      } catch (e) {
-        setPosts(DEFAULT_BLOG_POSTS);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length >= DEFAULT_BLOG_POSTS.length) {
+          setPosts(parsed.map(normalizePost));
+        } else {
+          setPosts(DEFAULT_BLOG_POSTS.map(normalizePost));
+        }
+      } catch {
+        setPosts(DEFAULT_BLOG_POSTS.map(normalizePost));
       }
     } else {
-      setPosts(DEFAULT_BLOG_POSTS);
+      setPosts(DEFAULT_BLOG_POSTS.map(normalizePost));
     }
     setLoading(false);
   };
@@ -484,14 +490,25 @@ export default function Blog() {
     <div style={{ padding: '5.25rem 0 4rem 0', background: '#FAFAFA', minHeight: '100vh' }}>
       <SEO 
         pageKey="blog" 
-        customTitle="Educational Blog, GES Directives & SBA Portal | Labour Edu Ghana"
-        customDesc="Official Ghana Education Service (GES) SBA policy breakdowns, BECE stanine grading analysis, standard-based curriculum guides, and school management operational playbooks."
+        customTitle="Education Blog, GES SBA Guides & BECE Study Resources | Labour Edu"
+        customDesc="In-depth guides on Ghana Education Service (GES) SBA 50:50 continuous assessment, BECE stanine grading, NaCCA Standard-Based Curriculum lesson planning, and basic school management."
       />
 
       <div className="container" style={{ maxWidth: '1180px' }}>
         
         {/* 1. HERO HEADER / SEARCH SECTION */}
         <header style={{ marginBottom: '2rem' }}>
+          <div style={{ marginBottom: '1.5rem' }}>
+            <span className="badge" style={{ marginBottom: '0.6rem', display: 'inline-block' }}>
+              Ghana Basic Education Resource Hub
+            </span>
+            <h1 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.4rem)', fontWeight: 800, color: '#09090B', margin: '0 0 0.65rem 0', lineHeight: 1.2 }}>
+              GES SBA Guides, BECE Revision &amp; Classroom Playbooks
+            </h1>
+            <p style={{ fontSize: '1rem', color: '#475569', maxWidth: '760px', margin: 0, lineHeight: 1.65 }}>
+              Original, practical articles written for Ghanaian headteachers, basic school facilitators, JHS candidates, and parents—covering continuous assessment calculations, NaCCA lesson planning, early literacy, and BECE exam preparation.
+            </p>
+          </div>
           {/* Admin Portal Actions (When logged in) */}
           {isAdmin && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
@@ -652,10 +669,10 @@ export default function Blog() {
                 alignItems: 'center',
                 gap: '5px'
               }}>
-                <Sparkles size={13} /> Hero Spotlight Directive
+                <Sparkles size={13} /> Featured Guide
               </span>
               <span style={{ fontSize: '0.82rem', color: '#64748B' }}>
-                Latest urgent regulatory notice &amp; analysis
+                In-depth educational guide for Ghanaian schools
               </span>
             </div>
 
@@ -749,7 +766,7 @@ export default function Blog() {
                           {featuredPost.author}
                         </strong>
                         <span style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.65)' }}>
-                          {featuredPost.date} • {featuredPost.viewsCount ? `${featuredPost.viewsCount.toLocaleString()} views` : '1.4k views'}
+                          Published {featuredPost.date} • {featuredPost.readTime}
                         </span>
                       </div>
                     </div>
@@ -771,7 +788,7 @@ export default function Blog() {
                         boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)'
                       }}
                     >
-                      <span>Read Policy Breakdown</span>
+                      <span>Read Full Guide</span>
                       <ArrowRight size={16} />
                     </button>
                   </div>

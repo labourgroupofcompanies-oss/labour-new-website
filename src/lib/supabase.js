@@ -148,6 +148,119 @@ export const blogApi = {
 };
 
 // ----------------------------------------------------
+// BLOG IMAGE STORAGE API (Supabase Storage — no base64!)
+// ----------------------------------------------------
+const BLOG_IMAGES_BUCKET = import.meta.env.VITE_SUPABASE_BLOG_BUCKET || 'blog-images';
+
+async function optimizeImageFile(file, { maxWidth = 1600, quality = 0.82 } = {}) {
+  // Keep GIFs and SVGs untouched
+  if (!file || !file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+    return { blob: file, ext: (file?.name?.split('.').pop() || 'png').toLowerCase(), contentType: file?.type || 'image/png' };
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let { width, height } = img;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Prefer WebP for smaller size; fallback to JPEG
+      const targetType = 'image/webp';
+      canvas.toBlob(
+        (blob) => {
+          if (blob && blob.size > 0) {
+            resolve({ blob, ext: 'webp', contentType: targetType });
+          } else {
+            canvas.toBlob(
+              (jpegBlob) => {
+                resolve({
+                  blob: jpegBlob || file,
+                  ext: jpegBlob ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase(),
+                  contentType: jpegBlob ? 'image/jpeg' : file.type
+                });
+              },
+              'image/jpeg',
+              quality
+            );
+          }
+        },
+        targetType,
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve({ blob: file, ext: (file.name.split('.').pop() || 'png').toLowerCase(), contentType: file.type });
+    };
+
+    img.src = objectUrl;
+  });
+}
+
+export const blogStorageApi = {
+  async uploadImage(file, folder = 'posts') {
+    if (!isSupabaseConfigured()) {
+      throw new Error('Supabase is not configured. Cannot upload image.');
+    }
+    if (!file || !file.type.startsWith('image/')) {
+      throw new Error('Please select a valid image file (JPG, PNG, WebP, or GIF).');
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('Image is too large (max 15 MB).');
+    }
+
+    const { blob, ext, contentType } = await optimizeImageFile(file);
+    const safeBase = (file.name || 'image')
+      .replace(/\.[^/.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'image';
+
+    const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const filePath = `${folder}/${uniqueId}-${safeBase}.${ext}`;
+
+    const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${BLOG_IMAGES_BUCKET}/${filePath}`;
+    const response = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': contentType,
+        'x-upsert': 'true'
+      },
+      body: blob
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      if (response.status === 404 || errorText.includes('Bucket not found')) {
+        throw new Error(`Supabase Storage bucket "${BLOG_IMAGES_BUCKET}" not found. Run supabase_blog_storage.sql in your Supabase SQL Editor first.`);
+      }
+      if (response.status === 403 || errorText.includes('row-level security')) {
+        throw new Error(`Upload blocked by Supabase Storage policy on "${BLOG_IMAGES_BUCKET}". Run supabase_blog_storage.sql in your Supabase SQL Editor.`);
+      }
+      throw new Error(`Image upload failed (${response.status}): ${errorText}`);
+    }
+
+    return `${SUPABASE_URL}/storage/v1/object/public/${BLOG_IMAGES_BUCKET}/${filePath}`;
+  }
+};
+
+// ----------------------------------------------------
 // FAQ ITEMS API
 // ----------------------------------------------------
 export const faqApi = {

@@ -76,10 +76,10 @@ export default function PlayerOnboardingModal({ profile, onComplete }) {
             {avatar.emoji}
           </div>
           <h2 style={{ margin: '0 0 0.2rem', fontSize: '1.38rem', fontWeight: 900, color: '#ffffff' }}>
-            Welcome to MR. RAY Games!
+            Welcome to Labour Learn!
           </h2>
           <p style={{ margin: 0, fontSize: '0.84rem', color: '#dbeafe', fontWeight: 600 }}>
-            Enter your name &amp; class to play — your progress saves automatically!
+            Enter your name &amp; class to start learning — your progress saves automatically!
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export default function PlayerOnboardingModal({ profile, onComplete }) {
               border: 'none',
             }}
           >
-            <Play size={18} fill="#ffffff" /> {loading ? 'Loading Your Profile...' : 'Start Playing'}
+            <Play size={18} fill="#ffffff" /> {loading ? 'Loading Your Profile...' : 'Start Learning'}
           </button>
         </form>
       </div>
