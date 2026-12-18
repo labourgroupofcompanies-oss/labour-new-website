@@ -56,13 +56,20 @@ export default function KidSafeLocalVideoPlayer({
     setCurrentTime(0);
     setDuration(0);
     const el = activeRef.current;
-    if (!el) return;
-    if (autoPlay) {
+    if (!el) return undefined;
+    if (!autoPlay) return undefined;
+
+    const tryPlay = () => {
+      if (!el.paused) return;
       const p = el.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => setPlaying(false));
       }
-    }
+    };
+
+    tryPlay();
+    el.addEventListener('canplay', tryPlay);
+    return () => el.removeEventListener('canplay', tryPlay);
   }, [src, autoPlay, activeRef]);
 
   useEffect(() => {

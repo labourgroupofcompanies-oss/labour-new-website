@@ -20,27 +20,27 @@ import { playTone } from '../lib/gameAudio';
 import { speakText, stopSpeaking, isSpeechSupported } from '../lib/gameSpeech';
 import { triggerCorrectBurst, triggerGrandCelebration } from '../components/GameRewards';
 import AlphabetDrawing from '../components/AlphabetDrawings';
-import KidSafeLocalVideoPlayer from '../components/KidSafeLocalVideoPlayer';
+import KidSafeYouTubePlayer from '../components/KidSafeYouTubePlayer';
 import { SupportFundLessonCard } from '../components/SupportFundModal';
 
 const ALPHABET_VIDEOS = [
   {
     id: 'video-1',
-    label: 'Video 1: Finny the Shark ABC',
-    emoji: '🦈',
-    src: '/assets/lessons/alphabet-song.mp4',
+    label: 'Video 1: A–Z Alphabet Song',
+    emoji: '🎵',
+    youtubeId: 'Ypz3bsr6SZc',
   },
   {
     id: 'video-2',
-    label: 'Video 2: Calm & Cheerful ABC',
-    emoji: '🎵',
-    src: '/assets/lessons/alphabet-song-2.mp4',
+    label: 'Video 2: A–Z Alphabet Song (Part 2)',
+    emoji: '🔤',
+    youtubeId: 'd54mbs2w0Ew',
   },
   {
     id: 'video-3',
-    label: 'Video 3: A–Z Letter Sounds & Words',
-    emoji: '🔤',
-    src: '/assets/lessons/alphabet-song-3.mp4',
+    label: 'Video 3: A–Z Alphabet Song (Part 3)',
+    emoji: '🎶',
+    youtubeId: 'rcNuLTObd5E',
   },
 ];
 
@@ -212,7 +212,6 @@ export default function AlphabetSongTraceLesson({
   const [videoIdx, setVideoIdx] = useState(0);
   const [videosWatched, setVideosWatched] = useState(() => new Set());
   const [allVideosFinished, setAllVideosFinished] = useState(false);
-  const videoRef = useRef(null);
   const activeVideo = ALPHABET_VIDEOS[videoIdx] || ALPHABET_VIDEOS[0];
 
   // Phase 2: Letter Recognition Practice state (3 non-repeating rounds covering all 26 A–Z letters)
@@ -292,7 +291,6 @@ export default function AlphabetSongTraceLesson({
     if (!canSkipCurrentStep) return;
     clearAdvanceTimer();
     stopSpeaking();
-    if (videoRef.current) videoRef.current.pause();
     playTone('correct');
 
     const idx = B101_STEP_ORDER.indexOf(phase);
@@ -358,21 +356,7 @@ export default function AlphabetSongTraceLesson({
     };
   }, [clearAdvanceTimer]);
 
-  // Auto-play the Alphabet Song video whenever the lesson card opens or the user switches videos
-  useEffect(() => {
-    if (phase !== 'video') return;
-    const vid = videoRef.current;
-    if (!vid) return;
-    vid.currentTime = 0;
-    const playPromise = vid.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Browser may require a direct tap if opened without a prior click
-      });
-    }
-  }, [phase, activeVideo.src]);
-
-  // Reset recognition, tracing & start from Video 1 (Finny the Shark ABC) when lessonSetIndex changes
+  // Reset recognition, tracing & start from Video 1 when lessonSetIndex changes
   useEffect(() => {
     clearAdvanceTimer();
     setRecogSetIdx(0);
@@ -1322,7 +1306,6 @@ export default function AlphabetSongTraceLesson({
           className="game-hub-back-btn"
           onClick={() => {
             clearAdvanceTimer();
-            if (videoRef.current) videoRef.current.pause();
             onBack(collectMeta());
           }}
         >
@@ -1383,7 +1366,6 @@ export default function AlphabetSongTraceLesson({
                   if (!canSkipLesson) return;
                   clearAdvanceTimer();
                   stopSpeaking();
-                  if (videoRef.current) videoRef.current.pause();
                   playTone('correct');
                   onSkipLesson();
                 }}
@@ -1480,7 +1462,6 @@ export default function AlphabetSongTraceLesson({
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => {
-                      if (videoRef.current) videoRef.current.pause();
                       playTone('click');
                       setVideoIdx(idx);
                     }}
@@ -1495,10 +1476,9 @@ export default function AlphabetSongTraceLesson({
               })}
             </div>
 
-            <KidSafeLocalVideoPlayer
-              key={activeVideo.src}
-              videoRef={videoRef}
-              src={activeVideo.src}
+            <KidSafeYouTubePlayer
+              key={activeVideo.id}
+              youtubeId={activeVideo.youtubeId}
               title={activeVideo.label}
               autoPlay
               onEnded={() => {
@@ -1529,7 +1509,9 @@ export default function AlphabetSongTraceLesson({
             <div className="lesson-video-footer">
               <span className="lesson-video-hint">
                 <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#2563eb', marginRight: 6 }} aria-hidden="true" />
-                Next video plays automatically when finished.
+                {ALPHABET_VIDEOS.length > 1
+                  ? 'Next video plays automatically when finished.'
+                  : 'Letter Cards start automatically when the video finishes.'}
               </span>
 
               {(allVideosFinished || canSkipCurrentStep) && (
@@ -1538,7 +1520,6 @@ export default function AlphabetSongTraceLesson({
                   className="b103-action-btn primary"
                   onClick={() => {
                     clearAdvanceTimer();
-                    if (videoRef.current) videoRef.current.pause();
                     playTone('correct');
                     startFreshRecognition();
                     setPhase('recognize');

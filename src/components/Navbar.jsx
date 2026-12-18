@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, X, Download } from 'lucide-react';
-import SupportFundModal from './SupportFundModal';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
@@ -15,7 +14,6 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -167,34 +165,8 @@ export default function Navbar() {
           })}
         </ul>
 
-        {/* Support + Download CTA + Mobile Hamburger */}
+        {/* Download CTA + Mobile Hamburger */}
         <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-          <button
-            type="button"
-            onClick={() => {
-              closeMenu();
-              setSupportModalOpen(true);
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.38rem',
-              padding: '0.5rem 0.85rem',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              borderRadius: '6px',
-              border: '1.5px solid #facc15',
-              backgroundColor: '#fef9c3',
-              color: '#854d0e',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-            title="Support development via MTN MoMo"
-          >
-            <i className="fa-solid fa-heart" style={{ color: '#dc2626' }} aria-hidden="true" />
-            <span>Support</span>
-          </button>
-
           <button
             type="button"
             className="btn btn-primary nav-cta-btn"
@@ -315,32 +287,6 @@ export default function Navbar() {
           <div style={{ marginTop: '0.85rem', paddingTop: '0.95rem', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             <button
               type="button"
-              onClick={() => {
-                closeMenu();
-                setSupportModalOpen(true);
-              }}
-              style={{
-                width: '100%',
-                padding: '0.8rem 1rem',
-                fontSize: '0.94rem',
-                fontWeight: 700,
-                borderRadius: '8px',
-                border: '1.5px solid #facc15',
-                backgroundColor: '#fef9c3',
-                color: '#854d0e',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              <i className="fa-solid fa-heart" style={{ color: '#dc2626' }} aria-hidden="true" />
-              <span>Support Development (MTN MoMo)</span>
-            </button>
-            <button
-              type="button"
               className="btn btn-primary"
               onClick={() => {
                 closeMenu();
@@ -354,8 +300,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-
-      <SupportFundModal open={supportModalOpen} onClose={() => setSupportModalOpen(false)} />
     </nav>
   );
 }

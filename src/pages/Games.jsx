@@ -12,6 +12,8 @@ import AvatarShop from '../games/AvatarShop';
 import DailyQuestsCard from '../games/DailyQuestsCard';
 import SaveCodeModal from '../games/SaveCodeModal';
 import SupportFundModal from '../components/SupportFundModal';
+import KidSafeYouTubePlayer from '../components/KidSafeYouTubePlayer';
+import KidSafeLocalVideoPlayer from '../components/KidSafeLocalVideoPlayer';
 import PlayerOnboardingModal from '../games/PlayerOnboardingModal';
 import LevelStageHub from '../games/LevelStageHub';
 import LevelLessonStage from '../games/LevelLessonStage';
@@ -56,6 +58,14 @@ import {
   getPlayerCookie,
 } from '../lib/gameStorage';
 
+const LEARN_SONGS = [
+  { id: 'song-1', title: 'Song 1', tag: 'Songs', type: 'youtube', youtubeId: 'ZrYUKks-LzU' },
+  { id: 'song-2', title: 'Song 2', tag: 'Songs', type: 'youtube', youtubeId: 'DVaRQ4PXr9g' },
+  { id: 'song-3', title: 'Song 3', tag: 'Songs', type: 'youtube', youtubeId: 'd4QfdB6H_NM' },
+  { id: 'song-4', title: 'Song 4', tag: 'Songs', type: 'youtube', youtubeId: 'nLpNsUoM3k0' },
+  { id: 'song-5', title: 'Song 5', tag: 'Songs', type: 'youtube', youtubeId: 's8FNDFH84ag' },
+];
+
 const BAND_META = {
   foundation: { title: 'Lower Primary', range: 'Basic 1 – 4', icon: 'fa-solid fa-seedling' },
   highlands: { title: 'Upper Primary', range: 'Basic 5 – 6', icon: 'fa-solid fa-mountain' },
@@ -91,6 +101,7 @@ export default function Games() {
   const [bossIsAi, setBossIsAi] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [activeSongIdx, setActiveSongIdx] = useState(0);
   const [checkingAccount, setCheckingAccount] = useState(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -483,60 +494,23 @@ export default function Games() {
       <div className={`container journey-shell ${view !== 'map' ? 'locked-arena' : ''}`}>
         {view === 'map' && <InstallGamesAppBanner />}
 
-        {/* Clean Top HUD */}
-        <header className="learn-hud">
+        {/* Minimal Top Bar */}
+        <header className="learn-hud" style={{ padding: '0.55rem 0.9rem' }}>
           <div className="learn-player">
-            <span
-              className="learn-avatar"
-              style={{ background: activeAvatar.bg, borderColor: activeAvatar.border }}
-            >
-              {activeAvatar.emoji}
-              <span className="learn-rank">{levelInfo.level}</span>
-            </span>
-            <div>
-              <div className="learn-player-name">{profile.name || 'Learner'}</div>
-              <div className="learn-player-meta">
-                <div className="learn-xp-bar">
-                  <div
-                    className="learn-xp-fill"
-                    style={{ width: `${Math.max(8, levelInfo.progressPct)}%` }}
-                  />
-                </div>
-                <span className="learn-player-sub">
-                  {levelInfo.title} · {profile.xp} XP
-                </span>
-              </div>
-            </div>
+            <div className="learn-player-name">{profile.name || 'Learner'}</div>
           </div>
 
           <div className="learn-hud-actions">
-            <span className="learn-pill coins" title="Coins">
-              <i className="fa-solid fa-coins" aria-hidden="true" /> {profile.coins || 0}
-            </span>
-            <span className="learn-pill streak" title="Daily Streak">
-              <i className="fa-solid fa-fire" aria-hidden="true" /> {profile.streak || 1}d
-            </span>
-
             <button
               type="button"
-              className={`learn-nav-btn ${view === 'shop' ? 'active' : ''}`}
-              onClick={() => setView(view === 'shop' ? 'map' : 'shop')}
+              className={`learn-nav-btn ${view === 'songs' ? 'active' : ''}`}
+              onClick={() => {
+                playTone('click');
+                setView(view === 'songs' ? 'map' : 'songs');
+              }}
+              title="Learning Songs"
             >
-              <i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Shop
-            </button>
-            <button
-              type="button"
-              className={`learn-nav-btn ${view === 'compete' ? 'active' : ''}`}
-              onClick={() => setView(view === 'compete' ? 'map' : 'compete')}
-            >
-              <i className="fa-solid fa-school" aria-hidden="true" /> Schools
-            </button>
-            <button
-              type="button"
-              className={`learn-nav-btn ${view === 'badges' ? 'active' : ''}`}
-              onClick={() => setView(view === 'badges' ? 'map' : 'badges')}
-            >
-              <i className="fa-solid fa-award" aria-hidden="true" /> Badges
+              <i className="fa-solid fa-music" aria-hidden="true" /> Songs
             </button>
             <button
               type="button"
@@ -590,6 +564,77 @@ export default function Games() {
         )}
 
         {/* ==================== MAIN VIEW: CLEAN LEVEL 1–9 HUB ==================== */}
+        {/* ==================== SONGS JUKEBOX VIEW ==================== */}
+        {view === 'songs' && (() => {
+          const currentSong = LEARN_SONGS[activeSongIdx] || LEARN_SONGS[0];
+          const handleNextSong = () => {
+            setActiveSongIdx((prev) => (prev + 1) % LEARN_SONGS.length);
+          };
+
+          return (
+            <div className="b103-card">
+              <div className="b103-banner blue compact" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div>
+                  <span className="b103-badge">
+                    <i className="fa-solid fa-music" aria-hidden="true" />
+                    Song {activeSongIdx + 1} of {LEARN_SONGS.length} · {currentSong.tag}
+                  </span>
+                  <h2>{currentSong.title}</h2>
+                </div>
+                <button
+                  type="button"
+                  className="game-hub-back-btn"
+                  onClick={() => setView('map')}
+                >
+                  <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Back to Lessons
+                </button>
+              </div>
+
+              <div className="b103-body">
+                {currentSong.type === 'local' ? (
+                  <KidSafeLocalVideoPlayer
+                    key={currentSong.id}
+                    src={currentSong.src}
+                    title={currentSong.title}
+                    autoPlay
+                    onEnded={handleNextSong}
+                  />
+                ) : (
+                  <KidSafeYouTubePlayer
+                    key={currentSong.id}
+                    youtubeId={currentSong.youtubeId}
+                    title={currentSong.title}
+                    autoPlay
+                    onEnded={handleNextSong}
+                  />
+                )}
+
+                <div className="lesson-video-strip" style={{ marginTop: '1rem' }} role="tablist" aria-label="Learning songs">
+                  {LEARN_SONGS.map((song, idx) => {
+                    const isSelected = idx === activeSongIdx;
+                    return (
+                      <button
+                        key={song.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          playTone('click');
+                          setActiveSongIdx(idx);
+                        }}
+                        className={`lesson-video-pill ${isSelected ? 'is-active' : ''}`}
+                      >
+                        <i className={isSelected ? 'fa-solid fa-volume-high' : 'fa-solid fa-music'} aria-hidden="true" />
+                        {idx + 1}. {song.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {view === 'map' && (
           <>
             {/* Compact Hero Card */}

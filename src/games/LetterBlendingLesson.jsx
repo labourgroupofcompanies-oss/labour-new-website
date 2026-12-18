@@ -115,7 +115,7 @@ export default function LetterBlendingLesson({
   // 'video' -> 'mysteryBox' -> 'rocketLaunch' -> 'done'
   const [phase, setPhase] = useState('video');
   const [videoIdx, setVideoIdx] = useState(0);
-  const [autoPlayVideo, setAutoPlayVideo] = useState(false);
+  const [autoPlayVideo, setAutoPlayVideo] = useState(true);
   const [watchedVideoIds, setWatchedVideoIds] = useState([]);
   const [practicedSteps, setPracticedSteps] = useState(() => loadPracticedSteps());
 

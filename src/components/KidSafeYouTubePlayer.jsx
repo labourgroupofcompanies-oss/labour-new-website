@@ -36,7 +36,7 @@ function formatTime(secs) {
 export default function KidSafeYouTubePlayer({
   youtubeId,
   title = 'Lesson Video',
-  autoPlay = false,
+  autoPlay = true,
   onEnded,
 }) {
   const domId = useId().replace(/:/g, '');
@@ -138,7 +138,11 @@ export default function KidSafeYouTubePlayer({
       }
       if (!data || typeof data !== 'object') return;
 
-      if (data.event === 'onStateChange') {
+      if (data.event === 'onReady') {
+        if (autoPlay && !endedFiredRef.current) {
+          sendCommand('playVideo');
+        }
+      } else if (data.event === 'onStateChange') {
         const st = Number(data.info);
         if (st === 1) {
           setPlaying(true);
@@ -177,7 +181,7 @@ export default function KidSafeYouTubePlayer({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [duration, triggerEndedOnce]);
+  }, [autoPlay, duration, sendCommand, triggerEndedOnce]);
 
   // Subscribe to YouTube iframe events once loaded
   const handleIframeLoad = () => {
@@ -187,6 +191,10 @@ export default function KidSafeYouTubePlayer({
       try {
         win.postMessage(JSON.stringify({ event: 'listening', id: domId }), '*');
         win.postMessage(
+          JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onReady'] }),
+          '*'
+        );
+        win.postMessage(
           JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }),
           '*'
         );
@@ -195,9 +203,11 @@ export default function KidSafeYouTubePlayer({
       }
     };
     subscribe();
-    setTimeout(subscribe, 400);
+    setTimeout(subscribe, 350);
+    setTimeout(subscribe, 900);
     if (autoPlay) {
-      setTimeout(() => sendCommand('playVideo'), 500);
+      setTimeout(() => sendCommand('playVideo'), 350);
+      setTimeout(() => sendCommand('playVideo'), 950);
     }
   };
 

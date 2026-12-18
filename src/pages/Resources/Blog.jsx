@@ -10,6 +10,7 @@ import BlogCardThumbnail from '../../components/BlogCardThumbnail';
 import { blogApi, blogStorageApi, isSupabaseConfigured } from '../../lib/supabase';
 import { DEFAULT_BLOG_POSTS } from '../../data/defaultBlogPosts';
 import { formatImageUrl } from '../../lib/formatImageUrl';
+import '../../styles/blog.css';
 
 // SHA-256 Hash of 'labourPNow' — One-way cryptographic hash. Plain text is NEVER stored in code.
 const PASSCODE_HASH = "93fdc3900cb359b9145f8edcdaf2ea9efa69303be0767ea615ba0ec60084be20";
@@ -487,90 +488,94 @@ export default function Blog() {
   };
 
   return (
-    <div style={{ padding: '5.25rem 0 4rem 0', background: '#FAFAFA', minHeight: '100vh' }}>
+    <div className="ed-blog-page">
       <SEO 
         pageKey="blog" 
         customTitle="Education Blog, GES SBA Guides & BECE Study Resources | Labour Edu"
         customDesc="In-depth guides on Ghana Education Service (GES) SBA 50:50 continuous assessment, BECE stanine grading, NaCCA Standard-Based Curriculum lesson planning, and basic school management."
       />
 
-      <div className="container" style={{ maxWidth: '1180px' }}>
+      <div className="ed-blog-container">
         
-        {/* 1. HERO HEADER / SEARCH SECTION */}
-        <header style={{ marginBottom: '2rem' }}>
-          <div style={{ marginBottom: '1.5rem' }}>
-            <span className="badge" style={{ marginBottom: '0.6rem', display: 'inline-block' }}>
-              Ghana Basic Education Resource Hub
-            </span>
-            <h1 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.4rem)', fontWeight: 800, color: '#09090B', margin: '0 0 0.65rem 0', lineHeight: 1.2 }}>
-              GES SBA Guides, BECE Revision &amp; Classroom Playbooks
-            </h1>
-            <p style={{ fontSize: '1rem', color: '#475569', maxWidth: '760px', margin: 0, lineHeight: 1.65 }}>
-              Original, practical articles written for Ghanaian headteachers, basic school facilitators, JHS candidates, and parents—covering continuous assessment calculations, NaCCA lesson planning, early literacy, and BECE exam preparation.
-            </p>
-          </div>
-          {/* Admin Portal Actions (When logged in) */}
-          {isAdmin && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-              <button 
-                type="button" 
-                className="btn btn-primary"
-                onClick={openCreateModal}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0.55rem 1.15rem', fontSize: '0.85rem' }}
-              >
-                <Plus size={16} /> Publish Directive
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleAdminLogout}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', padding: '0.55rem 1rem' }}
-              >
-                <Unlock size={15} color="#2563EB" /> Exit Admin
-              </button>
+        {/* 1. CLEAN EDITORIAL MASTHEAD + FILTER BAR */}
+        <header className="ed-blog-masthead">
+          <div className="ed-masthead-top">
+            <div>
+              <span className="ed-eyebrow">
+                <BookOpen size={14} /> Labour Edu Journal
+              </span>
+              <h1 className="ed-masthead-title">
+                GES SBA Guides, BECE Revision &amp; School Playbooks
+              </h1>
+              <p className="ed-masthead-sub">
+                Practical, original articles for Ghanaian headteachers, facilitators, JHS candidates, and parents.
+              </p>
             </div>
-          )}
 
-          {/* Redesigned Search & Category Filter Section */}
-          <div style={{
-            background: '#FFFFFF',
-            borderRadius: '16px',
-            padding: '1.25rem 1.5rem',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 4px 20px -4px rgba(15, 23, 42, 0.04)',
-            marginBottom: '2rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem'
-          }}>
-            {/* Search Input Bar */}
-            <div style={{ position: 'relative', width: '100%' }}>
+            {isAdmin && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <button 
+                  type="button" 
+                  className="btn btn-primary"
+                  onClick={openCreateModal}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0.55rem 1.15rem', fontSize: '0.85rem' }}
+                >
+                  <Plus size={16} /> Publish Article
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleAdminLogout}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', padding: '0.55rem 1rem' }}
+                >
+                  <Unlock size={15} color="#2563EB" /> Exit Admin
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="ed-filter-bar">
+            <div className="ed-category-strip">
+              {CATEGORIES.map(cat => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => handleCategoryClick(cat)}
+                    className={`ed-cat-pill ${active ? 'active' : ''}`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+              {(selectedCategory !== 'All' || selectedTag || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="ed-cat-pill"
+                  style={{ borderColor: '#fca5a5', color: '#dc2626', background: '#fef2f2' }}
+                >
+                  <X size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} /> Clear
+                </button>
+              )}
+            </div>
+
+            <div className="ed-search-wrap">
               <Search 
-                size={18} 
+                size={16} 
                 color="#94A3B8" 
-                style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} 
+                style={{ position: 'absolute', left: '0.95rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} 
               />
               <input
                 type="text"
-                placeholder="Search articles, directives, and guides..."
+                placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setSearchParams(e.target.value ? { q: e.target.value } : {});
                 }}
-                style={{
-                  width: '100%',
-                  padding: '0.8rem 2.8rem 0.8rem 2.85rem',
-                  borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
-                  background: '#F8FAFC',
-                  fontSize: '0.95rem',
-                  color: '#09090B',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                  transition: 'all 0.2s ease'
-                }}
+                className="ed-search-input"
               />
               {searchQuery && (
                 <button
@@ -578,7 +583,7 @@ export default function Blog() {
                   onClick={() => { setSearchQuery(''); setSearchParams({}); }}
                   style={{
                     position: 'absolute',
-                    right: '0.85rem',
+                    right: '0.75rem',
                     top: '50%',
                     transform: 'translateY(-50%)',
                     background: 'none',
@@ -587,242 +592,89 @@ export default function Blog() {
                     cursor: 'pointer',
                     padding: '4px',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
                   }}
                   title="Clear search"
                 >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            {/* Category Navigation Pills & Reset Action */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div className="blog-category-pills" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {CATEGORIES.map(cat => {
-                  const active = selectedCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => handleCategoryClick(cat)}
-                      style={{
-                        padding: '0.45rem 1.1rem',
-                        borderRadius: '24px',
-                        fontSize: '0.84rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        border: active ? '1px solid #09090B' : '1px solid #E2E8F0',
-                        background: active ? '#09090B' : '#FFFFFF',
-                        color: active ? '#FFFFFF' : '#475569',
-                        transition: 'all 0.15s ease',
-                        boxShadow: active ? '0 2px 8px rgba(9, 9, 11, 0.15)' : 'none'
-                      }}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {(selectedCategory !== 'All' || selectedTag || searchQuery) && (
-                <button
-                  type="button"
-                  onClick={handleClearFilters}
-                  style={{
-                    background: '#FEF2F2',
-                    border: '1px solid #FCA5A5',
-                    color: '#DC2626',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: '4px 10px',
-                    borderRadius: '16px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <X size={12} /> Clear filters
+                  <X size={15} />
                 </button>
               )}
             </div>
           </div>
         </header>
 
-        {/* 2. FEATURED / BREAKING DIRECTIVE CARD (HERO SPOTLIGHT) */}
+        {/* 2. MAGAZINE SPLIT HERO FEATURE */}
         {featuredPost && (
-          <section style={{ marginBottom: '3.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-              <span style={{
-                background: '#FEF2F2',
-                color: '#EF4444',
-                padding: '4px 10px',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 800,
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px'
-              }}>
-                <Sparkles size={13} /> Featured Guide
+          <article
+            className="ed-hero-card"
+            onClick={() => navigate(`/blog/${featuredPost.slug || featuredPost.id}`)}
+          >
+            <div className="ed-hero-media">
+              <span className="ed-hero-badge">
+                <Sparkles size={12} /> Featured Story
               </span>
-              <span style={{ fontSize: '0.82rem', color: '#64748B' }}>
-                In-depth educational guide for Ghanaian schools
-              </span>
+              <BlogCardThumbnail
+                post={featuredPost}
+                height="100%"
+                variant="spotlight"
+              />
             </div>
 
-            <div 
-              className="card hover-lift blog-spotlight-card"
-              onClick={() => navigate(`/blog/${featuredPost.slug || featuredPost.id}`)}
-              style={{
-                background: 'linear-gradient(135deg, #09090B 0%, #172554 100%)',
-                borderRadius: '20px',
-                padding: '2.5rem',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                boxShadow: '0 20px 40px rgba(15, 23, 42, 0.2)',
-                position: 'relative',
-                overflow: 'hidden'
-              }}
-            >
-              <div className="blog-spotlight-grid">
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                    <span style={{
-                      background: 'rgba(37, 99, 235, 0.3)',
-                      color: '#93C5FD',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontWeight: 700,
-                      fontSize: '0.78rem',
-                      textTransform: 'uppercase'
-                    }}>
-                      {featuredPost.category}
-                    </span>
+            <div className="ed-hero-content">
+              <div>
+                <div className="ed-meta-row">
+                  <span className="ed-cat-label">{featuredPost.category}</span>
+                  <span>·</span>
+                  <span>{featuredPost.readTime}</span>
+                  {featuredPost.date && (
+                    <>
+                      <span>·</span>
+                      <span>{featuredPost.date}</span>
+                    </>
+                  )}
+                </div>
 
-                    {featuredPost.targetRole && (
-                      <span style={{
-                        background: 'rgba(255, 255, 255, 0.12)',
-                        color: '#F8FAFC',
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        fontWeight: 600,
-                        fontSize: '0.78rem'
-                      }}>
-                        🎯 {featuredPost.targetRole}
-                      </span>
-                    )}
+                <h2 className="ed-hero-title">{featuredPost.title}</h2>
+                <p className="ed-hero-summary">{featuredPost.summary}</p>
+              </div>
 
-                    <span style={{ fontSize: '0.78rem', color: 'rgba(255, 255, 255, 0.65)' }}>
-                      {featuredPost.readTime}
-                    </span>
-                  </div>
-
-                  <h2 style={{
-                    fontSize: 'clamp(1.5rem, 3.2vw, 2.2rem)',
-                    fontWeight: 800,
-                    lineHeight: 1.25,
-                    color: '#FFFFFF',
-                    margin: '0 0 1rem 0',
-                    fontFamily: "'Outfit', sans-serif"
-                  }}>
-                    {featuredPost.title}
-                  </h2>
-
-                  <p style={{
-                    fontSize: '1.05rem',
-                    lineHeight: '1.65',
-                    color: 'rgba(255, 255, 255, 0.82)',
-                    margin: '0 0 1.75rem 0',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 3,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden'
-                  }}>
-                    {featuredPost.summary}
-                  </p>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '50%',
-                        background: '#2563EB',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#FFFFFF'
-                      }}>
-                        <User size={18} />
-                      </div>
-                      <div>
-                        <strong style={{ display: 'block', fontSize: '0.88rem', color: '#FFFFFF' }}>
-                          {featuredPost.author}
-                        </strong>
-                        <span style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.65)' }}>
-                          Published {featuredPost.date} • {featuredPost.readTime}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      style={{
-                        background: '#2563EB',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        padding: '0.7rem 1.4rem',
-                        borderRadius: '10px',
-                        fontWeight: 700,
-                        fontSize: '0.9rem',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)'
-                      }}
-                    >
-                      <span>Read Full Guide</span>
-                      <ArrowRight size={16} />
-                    </button>
+              <div className="ed-hero-foot">
+                <div className="ed-author-mini">
+                  <span className="ed-author-dot">
+                    <User size={16} />
+                  </span>
+                  <div>
+                    <strong>{featuredPost.author}</strong>
+                    <span>{featuredPost.targetRole || 'Ghana Education Desk'}</span>
                   </div>
                 </div>
 
-                <BlogCardThumbnail
-                  post={featuredPost}
-                  height="240px"
-                  variant="spotlight"
-                />
+                <span className="ed-read-link">
+                  Read Full Guide <ArrowRight size={16} />
+                </span>
               </div>
             </div>
-          </section>
+          </article>
         )}
 
-        {/* 3. ARTICLES GRID */}
+        {/* 3. MODERN EDITORIAL ARTICLE GRID */}
         <section>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem' }}>
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#09090B', margin: 0, fontFamily: "'Outfit', sans-serif" }}>
-              {selectedCategory === 'All' ? 'All Educational Articles & Directives' : `${selectedCategory} (${filteredPosts.length})`}
-            </h3>
-            <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600 }}>
-              Showing {gridPosts.length} {gridPosts.length === 1 ? 'article' : 'articles'}
+          <div className="ed-section-head">
+            <h2>
+              {selectedCategory === 'All' ? 'Latest Articles & Guides' : selectedCategory}
+            </h2>
+            <span>
+              {gridPosts.length} {gridPosts.length === 1 ? 'article' : 'articles'}
             </span>
           </div>
 
           {gridPosts.length === 0 ? (
-            <div className="card text-center" style={{ padding: '4rem 2rem', background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0' }}>
+            <div className="card text-center" style={{ padding: '4rem 2rem', background: '#FFFFFF', borderRadius: '18px', border: '1px solid #E2E8F0' }}>
               <BookOpen size={42} color="#94A3B8" style={{ margin: '0 auto 1rem' }} />
               <h4 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#09090B', marginBottom: '0.5rem' }}>
                 No articles found matching your criteria
               </h4>
               <p style={{ fontSize: '0.92rem', color: '#64748B', maxWidth: '450px', margin: '0 auto 1.5rem' }}>
-                Try adjusting your search terms or clearing the active category and tag filters.
+                Try adjusting your search terms or clearing the active category filter.
               </p>
               <button
                 type="button"
@@ -834,24 +686,12 @@ export default function Blog() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-3" style={{ gap: '2rem' }}>
+            <div className="ed-post-grid">
               {gridPosts.map((post) => (
                 <article
                   key={post.id}
-                  className="card hover-lift"
+                  className="ed-post-card"
                   onClick={() => navigate(`/blog/${post.slug || post.id}`)}
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: '16px',
-                    border: '1px solid #E2E8F0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    transition: 'all 0.25s ease'
-                  }}
                 >
                   {/* Admin Controls */}
                   {isAdmin && (
@@ -862,120 +702,40 @@ export default function Blog() {
                       <button
                         type="button"
                         onClick={(e) => openEditModal(post, e)}
-                        style={{ background: 'rgba(255, 255, 255, 0.9)', color: '#2563EB', border: '1px solid #CBD5E1', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                        style={{ background: 'rgba(255, 255, 255, 0.94)', color: '#2563EB', border: '1px solid #CBD5E1', padding: '4px 8px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}
                       >
                         <Edit3 size={13} /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={(e) => handleDeletePost(post.id, post.title, e)}
-                        style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#EF4444', border: '1px solid #FCA5A5', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                        style={{ background: 'rgba(255, 255, 255, 0.94)', color: '#EF4444', border: '1px solid #FCA5A5', padding: '4px 8px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
                       >
                         <Trash2 size={13} />
                       </button>
                     </div>
                   )}
 
-                  <div>
-                    {/* Card Thumbnail (Cover Image, First Post Image, or Gradient Fallback) */}
-                    <BlogCardThumbnail post={post} height="195px" variant="card" />
-
-                    <div style={{ padding: '1.5rem 1.5rem 1rem' }}>
-                      {/* Meta Pills */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.75rem' }}>
-                        <span style={{ color: '#2563EB', fontWeight: 700, textTransform: 'uppercase' }}>
-                          {post.category}
-                        </span>
-                        <span>{post.readTime}</span>
-                      </div>
-
-                      {post.targetRole && (
-                        <div style={{ marginBottom: '0.6rem' }}>
-                          <span style={{
-                            background: '#F1F5F9',
-                            color: '#475569',
-                            padding: '2px 8px',
-                            borderRadius: '12px',
-                            fontSize: '0.72rem',
-                            fontWeight: 600
-                          }}>
-                            🎯 {post.targetRole}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Title */}
-                      <h3 style={{
-                        fontSize: '1.18rem',
-                        fontWeight: 700,
-                        color: '#09090B',
-                        lineHeight: '1.4',
-                        marginBottom: '0.75rem',
-                        fontFamily: "'Outfit', sans-serif"
-                      }}>
-                        {post.title}
-                      </h3>
-
-                      {/* 2-line Summary Excerpt */}
-                      <p style={{
-                        fontSize: '0.88rem',
-                        color: '#64748B',
-                        lineHeight: '1.6',
-                        marginBottom: '1.25rem',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden'
-                      }}>
-                        {post.summary}
-                      </p>
-
-                      {/* Tags */}
-                      {post.tags && post.tags.length > 0 && (
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-                          {post.tags.slice(0, 3).map((tag, tIdx) => (
-                            <span 
-                              key={tIdx} 
-                              style={{ 
-                                fontSize: '0.72rem', 
-                                color: '#2563EB', 
-                                background: 'rgba(37, 99, 235, 0.05)', 
-                                padding: '2px 6px', 
-                                borderRadius: '4px', 
-                                fontWeight: 600 
-                              }}
-                            >
-                              {tag.startsWith('#') ? tag : `#${tag}`}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                  <div className="ed-post-thumb">
+                    <span className="ed-thumb-cat">{post.category}</span>
+                    <BlogCardThumbnail post={post} height="205px" variant="card" />
                   </div>
 
-                  {/* Card Footer */}
-                  <div style={{
-                    padding: '1rem 1.5rem',
-                    borderTop: '1px solid #F1F5F9',
-                    background: '#FAFAFA',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginTop: 'auto'
-                  }}>
-                    <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+                  <div className="ed-post-body">
+                    <div className="ed-post-meta">
                       <span>{post.date}</span>
+                      <span>·</span>
+                      <span>{post.readTime}</span>
                     </div>
 
-                    <span style={{
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      color: '#2563EB',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}>
-                      Read Article <ArrowRight size={14} />
+                    <h3 className="ed-post-title">{post.title}</h3>
+                    <p className="ed-post-excerpt">{post.summary}</p>
+                  </div>
+
+                  <div className="ed-post-foot">
+                    <span>{post.author}</span>
+                    <span className="ed-read-link">
+                      Read <ArrowRight size={14} />
                     </span>
                   </div>
                 </article>
